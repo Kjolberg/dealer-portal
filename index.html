@@ -1,0 +1,1642 @@
+<!doctype html><html><head>
+<meta name="robots" content="noindex,nofollow"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>B&amp;C Dealer Portal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
+<style>
+/* Layout: dashboard and order view share one shell. Dark blue carries structure, ocre appears only as a tiny highlight. */
+:root{
+  --bg:#F3F4F6; --surface:#FFFFFF; --surface2:#EBEDF1; --ink:#223142; --muted:#5A6675; --line:#DCE0E5;
+  --primary:#223142; --on-primary:#FFFFFF; --ghost:#9AA5B1; --ocre:#E8593C;
+  --good-bg:#E1F0E7; --good-fg:#14623A; --warn-bg:#FBEBD3; --warn-fg:#7F4506; --bad-bg:#FBE4E1; --bad-fg:#8F1D16; --neu-bg:#E6E9ED; --neu-fg:#34414F;
+  --bad:#B3261E;
+  --font:'DM Sans','Segoe UI',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141B24; --surface:#1B2633; --surface2:#243242; --ink:#E8ECF0; --muted:#A3AEBB; --line:#2E3C4D;
+    --primary:#E8ECF0; --on-primary:#141B24; --ghost:#6F7D8D; --bad:#F2A9A2;
+    --good-bg:#1D3A2B; --good-fg:#9ED8B7; --warn-bg:#44321A; --warn-fg:#F1C48A; --bad-bg:#46221F; --bad-fg:#F2A9A2; --neu-bg:#2B3949; --neu-fg:#C9D3DD;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141B24; --surface:#1B2633; --surface2:#243242; --ink:#E8ECF0; --muted:#A3AEBB; --line:#2E3C4D;
+  --primary:#E8ECF0; --on-primary:#141B24; --ghost:#6F7D8D; --bad:#F2A9A2;
+  --good-bg:#1D3A2B; --good-fg:#9ED8B7; --warn-bg:#44321A; --warn-fg:#F1C48A; --bad-bg:#46221F; --bad-fg:#F2A9A2; --neu-bg:#2B3949; --neu-fg:#C9D3DD;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{height:auto}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums;
+  padding-block:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.btn{height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--primary);background:var(--primary);color:var(--on-primary);font-weight:500}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.small{height:36px;padding:0 12px;font-size:14px}
+.btn:hover{opacity:.92}
+.btn:disabled{background:var(--surface2);color:var(--muted);border-color:var(--line);cursor:not-allowed;opacity:1}
+
+.login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding-block:32px}
+.login-card{width:100%;max-width:420px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:32px;display:flex;flex-direction:column;gap:18px}
+.brand{font-weight:700;font-size:20px;letter-spacing:.01em}
+.brand small{display:block;font-weight:400;font-size:13px;color:var(--muted);letter-spacing:0;margin-top:2px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label,.lbl{font-size:13px;color:var(--muted)}
+.field input,.field select,.field textarea{height:46px;border:1px solid var(--ghost);border-radius:8px;background:var(--surface);padding:0 12px;width:100%}
+.field textarea{height:auto;padding:10px 12px}
+.field.bad input,.field.bad select{border:2px solid var(--bad)}
+.demo-note{font-size:12px;color:var(--muted)}
+
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--line)}
+.top .brand{margin-right:8px}
+.nav{display:flex;gap:4px;overflow-x:auto;flex:1 1 280px;min-width:0}
+.nav button{background:none;border:0;padding:8px 10px;border-radius:6px;color:var(--muted);font-weight:500;white-space:nowrap}
+.nav button:hover{color:var(--ink);background:var(--surface2)}
+.nav button[aria-current="page"]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink);border-radius:0}
+.who{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
+
+main,.view{display:flex;flex-direction:column;gap:24px;padding:24px 0 120px}
+.hello{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.hello h1{font-size:28px;font-weight:700;letter-spacing:-.01em}
+.hello p{color:var(--muted)}
+.grid{display:grid;gap:20px;grid-template-columns:repeat(12,minmax(0,1fr));align-items:start}
+.col-8{grid-column:span 8}.col-4{grid-column:span 4}.col-6{grid-column:span 6}.col-12{grid-column:span 12}
+@media (max-width:900px){.col-8,.col-4,.col-6{grid-column:span 12}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.card-h h2{font-size:17px;font-weight:700}
+.sub{font-size:13px;color:var(--muted)}
+.stack{display:flex;flex-direction:column;gap:20px;min-width:0}
+
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:500;white-space:nowrap}
+.pill.good{background:var(--good-bg);color:var(--good-fg)}
+.pill.warn{background:var(--warn-bg);color:var(--warn-fg)}
+.pill.bad{background:var(--bad-bg);color:var(--bad-fg)}
+.pill.neu{background:var(--neu-bg);color:var(--neu-fg)}
+
+.big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.big .n{font-size:40px;font-weight:700;letter-spacing:-.02em}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{background:transparent;border:0;padding:8px 14px;font-size:14px;color:var(--muted);height:40px}
+.seg button[aria-pressed="true"]{background:var(--primary);color:var(--on-primary)}
+.trend svg{width:100%;height:auto;display:block}
+.trend .g{stroke:var(--line);stroke-width:1}
+.trend .lab{fill:var(--muted);font-size:11px;font-family:var(--font)}
+.trend .l26{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.trend .l25{fill:none;stroke:var(--ghost);stroke-width:2;stroke-dasharray:5 4}
+.trend .end{fill:var(--ocre)}
+.legend{display:flex;gap:18px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;vertical-align:middle;margin-right:6px}
+.lg26{width:18px;height:3px;background:var(--ink);border-radius:2px}
+.lg25{width:18px;height:0;border-top:2px dashed var(--ghost)}
+.cats{display:flex;flex-direction:column;gap:14px}
+.cat{display:grid;grid-template-columns:150px minmax(0,1fr) 150px;gap:14px;align-items:center}
+.cat .nm{font-weight:500}
+.track{position:relative;height:22px;background:var(--surface2);border-radius:5px}
+.bar{position:absolute;left:0;top:0;bottom:0;background:var(--primary);border-radius:5px}
+.tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ocre)}
+.cat .val{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:14px}
+.cat .val b{font-weight:700}
+@media (max-width:640px){.cat{grid-template-columns:minmax(0,1fr) auto}.cat .track{grid-column:1/-1;order:3}.cat .nm{grid-column:1}}
+.legend .lgt{width:2px;height:14px;background:var(--ocre)}
+.legend .lgb{width:18px;height:10px;background:var(--primary);border-radius:3px}
+
+.list{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0;padding-top:0}
+.row .t{font-weight:500}
+.row .s{font-size:13px;color:var(--muted)}
+.row .r{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.amt{font-weight:700}
+.steps{display:flex;align-items:center;gap:0;margin-top:6px;grid-column:1/-1}
+.step{display:flex;align-items:center;flex:1 1 0;min-width:0}
+.step:last-child{flex:0 0 auto}
+.dot{width:14px;height:14px;border-radius:7px;border:2px solid var(--ghost);background:var(--surface);flex:0 0 14px}
+.dot.done{background:var(--primary);border-color:var(--primary)}
+.dot.now{border-color:var(--primary);background:var(--surface);box-shadow:0 0 0 3px var(--surface2)}
+.seg-l{height:2px;flex:1 1 auto;background:var(--ghost);margin:0 4px;opacity:.6}
+.seg-l.done{background:var(--primary);opacity:1}
+.day{display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.day:first-child{border-top:0;padding-top:0}
+.date{flex:0 0 56px;text-align:center;border:1px solid var(--line);border-radius:8px;padding:6px 0;background:var(--surface2)}
+.date b{display:block;font-size:20px;line-height:1.1}
+.date span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.day .t{font-weight:500}
+
+.camp{border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.camp h3{font-size:16px}
+.mini{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.cgrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.mgrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.mat{display:flex;flex-direction:column;gap:8px}
+.thumb{aspect-ratio:4/3;max-width:100%;border-radius:8px;background:var(--surface2);position:relative;overflow:hidden;border:1px solid var(--line)}
+.thumb svg{width:100%;height:100%;display:block}
+.thumb.btn-t{display:block;width:100%;padding:0;cursor:zoom-in}
+.thumb img{width:100%;height:100%;display:block;object-fit:cover;object-position:top}
+.thumb img.contain{object-fit:contain;background:var(--surface2)}
+.lb{position:fixed;inset:0;z-index:70;background:rgba(10,15,22,.86);overflow:auto;padding:max(16px,env(safe-area-inset-top,0px)) 16px 24px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.lb-bar{width:100%;max-width:1100px;display:flex;justify-content:space-between;align-items:center;color:#fff;position:sticky;top:0;padding:4px 0}
+.lb-bar .btn{background:#fff;color:#223142;border-color:#fff}
+.lb img{max-width:min(1100px,100%);height:auto;display:block;border-radius:6px}
+.mat .t{font-weight:500;font-size:14px}
+.mat .s{font-size:12px;color:var(--muted)}
+.group-h{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:2px 0 -4px}
+
+/* order view */
+.note{font-size:13px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.exs{display:flex;flex-direction:column;gap:10px}
+.ex{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.ex:hover{background:var(--surface2)}
+.ex b{font-size:14px}.ex span{font-size:13px;color:var(--muted)}
+.frm{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.frm .wide{grid-column:1/-1}
+.opts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.opt{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.opt[aria-pressed="true"]{border:2px solid var(--primary);padding:11px}
+.opt b{font-size:15px}.opt span{font-size:12px;color:var(--muted)}
+.sws{display:flex;flex-wrap:wrap;gap:10px}
+.sw{width:112px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;text-align:left;font-size:12px}
+.sw[aria-pressed="true"]{border:2px solid var(--primary);padding:7px}
+.sw i{display:block;height:26px;border-radius:5px;border:1px solid var(--line)}
+.sw small{color:var(--muted)}
+.stepBox{display:flex;flex-direction:column;gap:14px}
+.secH{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.secH b{font-size:16px}
+.secN{width:26px;height:26px;border-radius:13px;border:2px solid var(--ghost);display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:var(--muted);flex:0 0 26px}
+.secN.ok{background:var(--good-fg);border-color:var(--good-fg);color:var(--surface)}
+.secT{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.logoBox{height:84px;border:1px dashed var(--ghost);border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--surface2);overflow:hidden}
+.logoBox img{max-height:72px;max-width:80%;object-fit:contain}
+.filebtn{display:inline-flex;align-items:center;cursor:pointer}
+.xrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;align-items:end}
+.xcard{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.xrow2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px);gap:12px;align-items:end;border-top:1px solid var(--line);padding-top:10px}
+@media (max-width:700px){.xrow2{grid-template-columns:1fr}}
+@media (max-width:700px){.xrow{grid-template-columns:1fr 1fr}.xrow .field:first-child{grid-column:1/-1}}
+.privacy{border:1px solid var(--line);background:var(--surface2);border-radius:10px;padding:12px 14px;font-size:14px}
+.paper{border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;background:var(--surface)}
+.ph{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pname{font-weight:700;font-size:18px}.plogo{max-height:48px;max-width:180px;object-fit:contain;display:block;margin-bottom:4px}
+.smsBox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface2);font-size:14px;overflow-wrap:anywhere}
+.hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
+.prog{display:flex;gap:8px;flex-wrap:wrap}
+.field .seg{align-self:flex-start}
+.opt:disabled{background:var(--surface2)}
+.lrow{border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:start}
+.lrow.sel{border:2px solid var(--primary);padding:13px}
+.lrow.bad{border-color:var(--bad)}
+.lrow .lh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.lrow .s{font-size:13px;color:var(--muted)}
+.lrow .e{font-size:13px;color:var(--bad-fg);background:var(--bad-bg);border-radius:6px;padding:6px 8px}
+.lrow .r{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:13px;color:var(--muted)}
+.lrow .r b{font-size:16px;color:var(--ink)}
+.acts{display:flex;gap:8px;grid-column:1/-1;flex-wrap:wrap}
+.fb{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:14px}
+.fb .errbox{background:var(--bad-bg);color:var(--bad-fg);border-radius:8px;padding:10px 12px;font-size:14px;display:flex;flex-direction:column;gap:8px}
+.fb .fixes{display:flex;gap:8px;flex-wrap:wrap}
+.fb .fixes button{height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--bad-fg);background:transparent;color:var(--bad-fg);font-size:13px}
+table.pt{width:100%;border-collapse:collapse;font-size:14px}
+table.pt th{font-weight:500;font-size:12px;color:var(--muted);text-align:right;padding:6px 6px;border-bottom:1px solid var(--ink)}
+table.pt th:first-child,table.pt td:first-child{text-align:left}
+table.pt td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}
+table.pt tr.tot td{font-weight:700;border-bottom:0}
+.sum2{display:flex;flex-direction:column;gap:8px}
+.sum2 div{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.sum2 .big2{font-size:22px;font-weight:700}
+.overflow{overflow-x:auto}
+.stp{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.4}
+.stp .c{flex:0 0 24px;height:24px;border-radius:12px;border:2px solid var(--ghost);color:var(--muted);font-size:13px;display:flex;align-items:center;justify-content:center}
+.stp .c.done{background:var(--good-fg);border-color:var(--good-fg);color:var(--surface)}
+.stp .c.now{border-color:var(--primary);color:var(--ink)}
+.okbox{background:var(--good-bg);color:var(--good-fg);border-radius:10px;padding:14px;font-weight:500}
+
+/* assistant */
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;align-items:center;gap:10px;height:52px;padding:0 18px;border-radius:26px;border:0;background:var(--primary);color:var(--on-primary);font-weight:500;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.fab .badge{width:10px;height:10px;border-radius:5px;background:var(--ocre)}
+.nudge{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:40;max-width:260px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.chat{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:50;width:390px;max-width:calc(100vw - 32px);height:min(640px,calc(100vh - 32px - env(safe-area-inset-bottom,0px)));background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.22);display:flex;flex-direction:column;overflow:hidden}
+@media (min-width:1100px){
+  body.chat-open{padding-right:calc(max(16px,env(safe-area-inset-right,0px)) + 420px)}
+  .chat{top:calc(16px + env(safe-area-inset-top,0px));height:auto}
+}
+.chat-h{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--primary);color:var(--on-primary)}
+.chat-h b{font-size:15px}
+.chat-h span{display:block;font-size:12px;opacity:.8}
+.chat-h button{background:transparent;border:0;color:inherit;font-size:22px;line-height:1;width:36px;height:36px;border-radius:8px}
+.msgs{flex:1 1 auto;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.m{max-width:92%;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.m.a{background:var(--surface2);align-self:flex-start;border-bottom-left-radius:4px}
+.m.u{background:var(--primary);color:var(--on-primary);align-self:flex-end;border-bottom-right-radius:4px}
+.m .go{display:inline-block;margin:8px 6px 0 0;background:none;border:1px solid var(--ghost);border-radius:6px;padding:4px 10px;font-size:12px}
+.m ul{margin:6px 0 0;padding-left:18px}
+.m .bad{color:var(--bad-fg)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 10px;max-height:132px;overflow-y:auto}
+.chips button{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:6px 12px;font-size:13px}
+.chips button:hover{background:var(--surface2)}
+.chat-f{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+.chat-f input{flex:1 1 auto;min-width:0;height:44px;border:1px solid var(--ghost);border-radius:8px;padding:0 12px;background:var(--surface)}
+.chat-note{font-size:11px;color:var(--muted);padding:0 16px 10px}
+.typing{display:inline-flex;gap:4px}
+.typing i{width:6px;height:6px;border-radius:3px;background:var(--ghost);animation:b 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,60%,100%{opacity:.3}30%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.typing i{animation:none;opacity:.6}}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:80;background:var(--primary);color:var(--on-primary);padding:10px 16px;border-radius:8px;font-size:14px;max-width:calc(100vw - 32px)}
+.foot{font-size:12px;color:var(--muted);text-align:center}
+</style>
+
+<section id="login" class="login" aria-label="Sign in">
+  <form id="login-form" class="login-card">
+    <div class="brand">B&amp;C Dealer Portal<small>B&amp;C International</small></div>
+    <div class="field"><label for="login-email">Email</label><input id="login-email" type="email" value="dealer@example.com" autocomplete="username"></div>
+    <div class="field"><label for="login-pass">Password</label><input id="login-pass" type="password" value="demo-password" autocomplete="current-password"></div>
+    <button class="btn" type="submit">Sign in</button>
+    <p class="demo-note">Beta demo. There is no real sign-in and all figures are example data.</p>
+  </form>
+</section>
+
+<div id="app" class="wrap" hidden>
+  <header class="top">
+    <div class="brand">B&amp;C Dealer Portal</div>
+    <nav class="nav" aria-label="Sections">
+      <button data-view="dash" id="nav-dash" aria-current="page">Dashboard</button>
+      <button data-view="order" id="nav-order">New order</button>
+      <button data-view="reach" id="nav-reach">Reach out to B&amp;C</button>
+      <button data-go="sec-quotes">Quotes</button>
+      <button data-go="sec-orders">Orders</button>
+      <button data-go="sec-campaigns">Campaigns</button>
+      <button data-go="sec-material">Material</button>
+    </nav>
+    <div class="who"><span id="who-name"></span><button class="btn ghost small" id="logout">Sign out</button></div>
+  </header>
+
+  <main id="view-dash">
+    <div class="hello" id="sec-overview">
+      <div><h1 id="hello-h"></h1><p id="hello-p"></p></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" id="reach-top">Reach out to B&amp;C</button><button class="btn" id="new-order">New order</button></div>
+    </div>
+
+    <div class="grid">
+      <section class="card col-8" aria-labelledby="h-buy">
+        <div class="card-h"><h2 id="h-buy">What you bought from us</h2><div class="seg" role="group" aria-label="Period"><button id="p-ytd" aria-pressed="true">Year to date</button><button id="p-m" aria-pressed="false">This month</button></div></div>
+        <div class="big"><span class="n" id="buy-total"></span><span id="buy-delta"></span><span class="sub" id="buy-sub"></span></div>
+        <div class="trend" id="trend" role="img" aria-label="Monthly purchases, 2026 compared with 2025"></div>
+        <div class="legend"><span><i class="lg26"></i>2026</span><span><i class="lg25"></i>2025</span><span id="trend-note"></span></div>
+        <div class="group-h">By category</div>
+        <div class="legend"><span><i class="lgb"></i>2026</span><span><i class="lgt"></i>Same period 2025</span></div>
+        <div class="cats" id="cats"></div>
+      </section>
+      <section class="card col-4" aria-labelledby="h-del">
+        <div class="card-h"><h2 id="h-del">Expected deliveries</h2></div>
+        <div class="list" id="deliveries"></div>
+      </section>
+    </div>
+
+    <div class="grid">
+      <section class="card col-6" id="sec-quotes" aria-labelledby="h-q">
+        <div class="card-h"><h2 id="h-q">Existing quotes</h2><span class="sub" id="q-sum"></span></div>
+        <div class="list" id="quotes"></div>
+      </section>
+      <section class="card col-6" id="sec-orders" aria-labelledby="h-o">
+        <div class="card-h"><h2 id="h-o">Existing orders</h2><span class="sub" id="o-sum"></span></div>
+        <div class="list" id="orders"></div>
+      </section>
+    </div>
+
+    <section class="card" id="sec-campaigns" aria-labelledby="h-c">
+      <div class="card-h"><h2 id="h-c">Campaigns</h2><span class="sub" id="c-sum"></span></div>
+      <div class="cgrid" id="campaigns"></div>
+    </section>
+
+    <section class="card" id="sec-material" aria-labelledby="h-m">
+      <div class="card-h"><h2 id="h-m">My marketing material</h2><span class="sub">Unlocked by your active campaigns</span></div>
+      <div id="materials" style="display:flex;flex-direction:column;gap:18px"></div>
+    </section>
+    <p class="foot">Beta demo with example data. Amounts in NOK excl. VAT.</p>
+  </main>
+
+  <section id="view-reach" class="view" hidden>
+    <div class="hello"><div><h1>Reach out to B&amp;C</h1><p>Book a meeting, schedule training or open a support case.</p></div></div>
+    <div class="grid">
+      <div class="col-8 stack">
+        <section class="card"><div class="card-h"><h2>What do you need?</h2></div><div class="opts" id="reach-opts"></div></section>
+        <section class="card" id="reach-form" hidden></section>
+      </div>
+      <aside class="col-4 stack"><section class="card" id="reach-rep"></section><section class="card" id="reach-list"></section></aside>
+    </div>
+  </section>
+
+  <section id="view-order" class="view" hidden>
+    <div class="hello">
+      <div><h1>New order</h1><p>Dupli 25 / 32 mm · tell your assistant, or enter line by line. Both work on the same order.</p></div>
+      <span class="pill warn">Test order · never sent to I5</span>
+    </div>
+    <div class="note" id="ord-terms"></div>
+
+    <div id="ord-edit">
+      <div class="grid">
+        <div class="col-8 stack">
+          <section class="card">
+            <div class="card-h"><h2>How do you want to order?</h2>
+              <div class="seg" role="group" aria-label="Order method"><button id="m-ai" aria-pressed="true">Tell your assistant</button><button id="m-line" aria-pressed="false">Enter line by line</button></div>
+            </div>
+            <div id="ord-method"></div>
+          </section>
+          <section class="card">
+            <div class="card-h"><h2>Order lines</h2><span class="sub" id="ord-count"></span></div>
+            <div class="stack" id="ord-lines" style="gap:12px"></div>
+            <div><button class="btn ghost" id="add-line">Add line</button></div>
+          </section>
+        </div>
+        <aside class="col-4 stack"><section class="card" id="ord-side"></section></aside>
+      </div>
+    </div>
+
+    <div id="ord-offer" hidden>
+      <div class="grid">
+        <section class="card col-6" id="off-ed"></section>
+        <aside class="col-6 stack"><section class="card" id="off-send"></section><section class="card"><div class="card-h"><h2>Preview</h2><span class="sub">What the customer sees</span></div><div id="off-prev"></div></section></aside>
+      </div>
+    </div>
+
+    <div id="ord-review" hidden>
+      <div class="grid">
+        <section class="card col-8" id="rev-doc"></section>
+        <aside class="col-4 stack"><section class="card" id="rev-steps"></section></aside>
+      </div>
+    </div>
+  </section>
+
+  <div id="nudge" class="nudge" hidden></div>
+  <button id="fab" class="fab" aria-expanded="false" aria-controls="chat"><span class="badge" id="fab-badge"></span>Your Shady Assistant</button>
+
+  <aside id="chat" class="chat" hidden aria-label="Your Shady Assistant">
+    <div class="chat-h"><div><b>Your Shady Assistant</b><span>Quiet. Discreet. Knows your numbers.</span></div><button id="chat-close" aria-label="Close assistant">×</button></div>
+    <div class="msgs" id="msgs" aria-live="polite"></div>
+    <div class="chips" id="chips"></div>
+    <form class="chat-f" id="chat-form"><label class="sr" for="chat-in">Ask your assistant</label><input id="chat-in" autocomplete="off" placeholder="Ask, or describe an order…"><button class="btn" type="submit">Send</button></form>
+    <div class="chat-note">Demo: the assistant follows fixed rules on the example data on this page. No AI model is connected yet.</div>
+  </aside>
+</div>
+
+<div id="lb" class="lb" role="dialog" aria-modal="true" aria-label="Preview" hidden>
+  <div class="lb-bar"><span id="lb-title"></span><button type="button" class="btn small" id="lb-close">Close</button></div>
+  <img id="lb-img" alt="">
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script>
+// ───────────── TABLES (all defined before boot) ─────────────
+// ───────────── ORDER ENGINE (rules, validation, price, assistant parser) ─────────────
+var MARKET = { code:'NO', currency:'NOK', prefix:'kr', vat:0.25, vatLabel:'25 %', profileSurcharge:200 };   // parameters per market
+var TERMS  = { product:0.609, surcharge:0.5, label:'Example customer terms' };                              // dealer discount per customer
+var FRAME_DEDUCT_CM = 0.3;                                                                                 // frame size: 3 mm off the width
+var PRICE_W0 = 60, PRICE_H0 = 100;                                                                         // lowest price column / row (cm)
+var PRICES = {"BU":[[2191,2370,2561,2757,2958,3153,3317,3509,3713,3908,4096,4233,4452,4647,4800,4988,5138,5384,5523,5742,5880,6028,6250,6427,6576],[2247,2440,2633,2837,3071,3273,3441,3617,3863,4015,4222,4438,4591,4800,5001,5166,5384,5534,5782,5961,6180,6317,6509,6700,6892],[2276,2521,2738,2947,3163,3328,3565,3783,3957,4207,4373,4562,4784,4973,5208,5384,5578,5808,5987,6221,6359,6576,6769,6973,7139],[2357,2561,2796,3001,3273,3453,3671,3908,4110,4303,4548,4741,4973,5166,5412,5578,5808,6017,6236,6439,6618,6825,7057,7246,7441],[2412,2633,2861,3099,3317,3565,3811,3986,4233,4481,4699,4945,5138,5370,5549,5808,6017,6236,6454,6687,6892,7099,7342,7537,7713],[2466,2728,2958,3206,3426,3671,3908,4110,4373,4591,4822,5070,5344,5534,5797,5987,6236,6454,6700,6906,7110,7385,7590,7811,8029],[2535,2781,3001,3289,3509,3783,3986,4263,4535,4756,4973,5234,5467,5742,5987,6221,6439,6675,6934,7139,7401,7632,7879,8056,8302],[2561,2837,3099,3345,3589,3878,4110,4384,4658,4945,5138,5412,5700,5906,6208,6427,6675,6892,7139,7401,7646,7893,8099,8345,8604],[2633,2934,3193,3441,3713,3957,4233,4535,4784,5029,5317,5549,5837,6096,6331,6592,6892,7110,7385,7632,7921,8099,8372,8620,8892],[2728,2973,3273,3522,3837,4110,4373,4602,4961,5153,5467,5742,6017,6274,6562,6795,7071,7359,7632,7893,8099,8413,8674,8919,9140],[2757,3029,3317,3589,3908,4207,4494,4756,5029,5355,5564,5866,6208,6467,6752,7030,7319,7578,7879,8085,8372,8674,8948,9140,9453],[2822,3110,3426,3713,3973,4289,4576,4934,5153,5467,5782,6028,6331,6647,6946,7180,7523,7798,8043,8345,8620,8919,9140,9453,9742],[2861,3153,3492,3811,4110,4384,4714,4988,5331,5578,5906,6221,6523,6836,7110,7413,7701,8015,8302,8604,8892,9140,9453,9742,10018],[2947,3273,3565,3878,4207,4509,4822,5138,5441,5797,6069,6385,6700,7030,7372,7618,7948,8236,8521,8837,9112,9442,9728,10003,10318],[2973,3317,3617,3957,4289,4591,4961,5249,5564,5880,6221,6562,6906,7167,7548,7811,8099,8440,8771,9072,9372,9702,9976,10291,10594],[3029,3345,3713,4056,4373,4741,5029,5384,5742,6069,6359,6700,7057,7385,7673,8015,8345,8702,9004,9345,9647,9948,10210,10565,10881],[3138,3401,3783,4123,4438,4875,5125,5506,5866,6193,6481,6825,7167,7537,7838,8195,8537,8867,9169,9524,9852,10141,10412,10755,11086],[3206,3481,3850,4207,4535,4973,5219,5631,5973,6291,6604,6960,7359,7673,8003,8330,8702,9044,9360,9728,10031,10330,10621,10991,11305],[3289,3537,3918,4289,4602,5070,5331,5742,6110,6427,6752,7085,7483,7838,8179,8521,8867,9249,9539,9906,10222,10551,10837,11209,11538],[3345,3589,4015,4384,4699,5153,5427,5850,6221,6562,6892,7236,7646,8003,8319,8689,9044,9413,9742,10112,10441,10742,11057,11428,11771],[3401,3685,4110,4452,4784,5261,5534,5947,6331,6687,7018,7385,7798,8179,8482,8853,9249,9578,9935,10305,10674,10974,11277,11658,12004]],"A":[[2442,2640,2854,3069,3296,3512,3694,3908,4138,4349,4564,4718,4961,5176,5342,5557,5725,6000,6150,6397,6549,6715,6960,7160,7326],[2504,2717,2930,3158,3421,3646,3830,4028,4304,4472,4704,4945,5114,5342,5573,5756,6000,6166,6440,6639,6884,7035,7249,7465,7675],[2534,2809,3052,3283,3525,3709,3969,4213,4408,4686,4868,5084,5328,5540,5800,6000,6212,6472,6669,6930,7084,7326,7542,7770,7952],[2625,2854,3113,3343,3646,3850,4092,4349,4580,4795,5067,5283,5540,5756,6028,6212,6472,6702,6945,7174,7373,7601,7861,8072,8290],[2687,2930,3192,3449,3694,3969,4245,4441,4718,4993,5236,5511,5725,5984,6183,6472,6702,6945,7189,7448,7675,7909,8180,8396,8593],[2748,3036,3296,3574,3817,4092,4349,4580,4868,5114,5373,5647,5953,6166,6455,6669,6945,7189,7465,7692,7922,8227,8455,8701,8946],[2822,3098,3343,3663,3908,4213,4441,4750,5055,5297,5540,5830,6090,6397,6669,6930,7174,7434,7725,7952,8246,8499,8776,8974,9250],[2854,3158,3449,3724,4000,4321,4580,4882,5190,5511,5725,6028,6350,6580,6914,7160,7434,7675,7952,8246,8518,8791,9020,9296,9585],[2930,3267,3554,3830,4138,4408,4718,5055,5328,5603,5922,6183,6503,6790,7052,7342,7675,7922,8227,8499,8822,9020,9325,9601,9906],[3036,3314,3646,3923,4275,4580,4868,5129,5525,5739,6090,6397,6702,6989,7312,7570,7875,8198,8499,8791,9020,9373,9663,9936,10184],[3069,3372,3694,4000,4349,4686,5004,5297,5603,5969,6197,6532,6914,7207,7525,7830,8151,8443,8776,9005,9325,9663,9969,10184,10532],[3144,3464,3817,4138,4429,4778,5098,5493,5739,6090,6440,6715,7052,7405,7741,7996,8381,8685,8960,9296,9601,9936,10184,10532,10854],[3192,3512,3892,4245,4580,4882,5252,5557,5940,6212,6580,6930,7267,7617,7922,8258,8577,8928,9250,9585,9906,10184,10532,10854,11157],[3283,3646,3969,4321,4686,5022,5373,5725,6059,6455,6763,7114,7465,7830,8213,8487,8855,9173,9494,9845,10151,10517,10836,11142,11493],[3314,3694,4028,4408,4778,5114,5525,5847,6197,6549,6930,7312,7692,7982,8411,8701,9020,9402,9770,10105,10440,10810,11112,11463,11800],[3372,3724,4138,4518,4868,5283,5603,6000,6397,6763,7084,7465,7861,8227,8548,8928,9296,9692,10029,10410,10747,11080,11372,11769,12121],[3495,3787,4213,4593,4945,5434,5709,6136,6532,6900,7218,7601,7982,8396,8731,9127,9507,9876,10211,10607,10976,11295,11601,11982,12347],[3574,3878,4289,4686,5055,5540,5816,6274,6656,7007,7358,7754,8198,8548,8916,9282,9692,10073,10427,10836,11174,11507,11832,12243,12593],[3663,3940,4366,4778,5129,5647,5940,6397,6808,7160,7525,7893,8335,8731,9113,9494,9876,10301,10623,11035,11386,11754,12073,12488,12853],[3724,4000,4472,4882,5236,5739,6045,6518,6930,7312,7675,8060,8518,8916,9267,9679,10073,10487,10854,11264,11631,11966,12317,12731,13111],[3787,4107,4580,4961,5328,5859,6166,6624,7052,7448,7817,8227,8685,9113,9447,9862,10301,10669,11066,11478,11889,12227,12562,12987,13369]],"B":[[2782,3010,3253,3495,3758,3999,4209,4451,4713,4953,5201,5374,5650,5895,6084,6329,6518,6834,7008,7286,7459,7651,7928,8156,8346],[2851,3096,3338,3599,3895,4154,4364,4590,4902,5095,5357,5632,5824,6084,6346,6558,6834,7023,7338,7562,7841,8016,8260,8503,8742],[2888,3197,3475,3737,4016,4225,4521,4799,5024,5338,5546,5788,6070,6311,6608,6834,7077,7372,7598,7894,8068,8346,8589,8849,9058],[2990,3253,3548,3807,4154,4379,4661,4953,5214,5460,5773,6016,6311,6558,6867,7077,7372,7633,7911,8172,8398,8660,8955,9197,9441],[3062,3338,3635,3929,4209,4521,4834,5062,5374,5687,5964,6276,6518,6814,7041,7372,7633,7911,8191,8487,8742,9008,9319,9564,9788],[3130,3462,3758,4069,4346,4661,4953,5214,5546,5824,6120,6436,6783,7023,7354,7598,7911,8191,8503,8766,9025,9372,9633,9911,10187],[3216,3528,3807,4173,4451,4799,5062,5410,5755,6035,6311,6644,6935,7286,7598,7894,8172,8467,8799,9058,9392,9684,9998,10222,10538],[3253,3599,3929,4243,4556,4920,5214,5564,5910,6276,6518,6867,7233,7494,7875,8156,8467,8742,9058,9392,9702,10014,10274,10589,10920],[3338,3722,4052,4364,4713,5024,5374,5755,6070,6382,6748,7041,7406,7738,8034,8365,8742,9025,9372,9684,10051,10274,10624,10938,11284],[3462,3774,4154,4469,4868,5214,5546,5841,6294,6536,6935,7286,7633,7963,8328,8621,8971,9337,9684,10014,10274,10676,11006,11319,11598],[3495,3843,4209,4556,4953,5338,5703,6035,6382,6799,7059,7443,7875,8207,8569,8919,9283,9615,9998,10259,10624,11006,11354,11598,11997],[3582,3946,4346,4713,5042,5442,5809,6262,6536,6935,7338,7651,8034,8433,8817,9110,9546,9894,10207,10589,10938,11319,11598,11997,12362],[3635,3999,4432,4834,5214,5564,5981,6329,6762,7077,7494,7894,8278,8676,9025,9407,9772,10171,10538,10920,11284,11598,11997,12362,12709],[3737,4154,4521,4920,5338,5721,6120,6518,6904,7354,7703,8101,8503,8919,9356,9670,10086,10449,10815,11215,11564,11980,12345,12692,13094],[3774,4209,4590,5024,5442,5824,6294,6660,7059,7459,7894,8328,8766,9093,9580,9911,10274,10710,11128,11512,11891,12310,12659,13058,13441],[3843,4243,4713,5147,5546,6016,6382,6834,7286,7703,8068,8503,8955,9372,9737,10171,10589,11042,11424,11858,12240,12622,12951,13407,13805],[3981,4312,4799,5234,5632,6188,6502,6988,7443,7860,8221,8660,9093,9564,9946,10399,10829,11249,11632,12085,12504,12867,13215,13650,14068],[4069,4417,4885,5338,5755,6311,6623,7145,7581,7982,8382,8834,9337,9737,10155,10573,11042,11477,11875,12345,12728,13109,13475,13945,14345],[4173,4486,4973,5442,5841,6436,6762,7286,7755,8156,8569,8991,9493,9946,10381,10815,11249,11737,12103,12569,12972,13390,13755,14224,14640],[4243,4556,5095,5564,5964,6536,6887,7425,7894,8328,8742,9180,9702,10155,10553,11024,11477,11942,12362,12832,13249,13634,14033,14501,14939],[4312,4677,5214,5650,6070,6677,7023,7546,8034,8487,8905,9372,9894,10381,10762,11230,11737,12154,12605,13075,13545,13928,14310,14796,15231]],"C":[[3319,3589,3881,4172,4483,4775,5022,5315,5623,5914,6203,6413,6743,7035,7265,7554,7783,8157,8363,8694,8903,9129,9462,9736,9960],[3404,3696,3985,4296,4648,4960,5206,5480,5852,6079,6393,6723,6951,7265,7575,7824,8157,8382,8755,9027,9360,9566,9856,10145,10437],[3447,3819,4151,4462,4791,5042,5396,5727,5998,6371,6623,6910,7245,7533,7885,8157,8446,8799,9068,9422,9629,9960,10253,10562,10812],[3569,3881,4232,4544,4960,5232,5563,5914,6228,6517,6890,7182,7533,7824,8198,8446,8799,9112,9441,9753,10022,10334,10688,10977,11267],[3652,3985,4337,4691,5022,5396,5768,6040,6413,6788,7119,7492,7783,8135,8405,8799,9112,9441,9776,10126,10437,10750,11123,11414,11682],[3737,4131,4483,4856,5188,5563,5914,6228,6623,6951,7305,7679,8093,8382,8777,9068,9441,9776,10145,10461,10769,11183,11497,11829,12161],[3838,4213,4544,4980,5315,5727,6040,6455,6870,7201,7533,7928,8279,8694,9068,9422,9753,10107,10501,10812,11207,11557,11930,12201,12576],[3881,4296,4691,5065,5436,5875,6228,6640,7055,7492,7783,8198,8634,8945,9399,9736,10107,10437,10812,11207,11579,11954,12264,12638,13031],[3985,4443,4836,5206,5623,5998,6413,6870,7245,7617,8053,8405,8840,9235,9587,9983,10437,10769,11183,11557,11995,12264,12678,13054,13469],[4131,4504,4960,5333,5811,6228,6623,6974,7512,7801,8279,8694,9112,9502,9941,10293,10706,11144,11557,11954,12264,12741,13136,13510,13843],[4172,4585,5022,5436,5914,6371,6805,7201,7617,8115,8425,8881,9399,9796,10230,10647,11082,11476,11930,12243,12678,13136,13552,13843,14318],[4273,4709,5188,5623,6017,6497,6932,7471,7801,8279,8755,9129,9587,10065,10523,10873,11392,11808,12182,12638,13054,13510,13843,14318,14755],[4337,4775,5292,5768,6228,6640,7139,7554,8073,8446,8945,9422,9878,10356,10769,11226,11661,12140,12576,13031,13469,13843,14318,14755,15171],[4462,4960,5396,5875,6371,6826,7305,7783,8239,8777,9194,9670,10145,10647,11166,11539,12037,12473,12908,13383,13801,14297,14733,15149,15624],[4504,5022,5480,5998,6497,6951,7512,7947,8425,8903,9422,9941,10461,10854,11436,11829,12264,12782,13283,13738,14192,14693,15107,15585,16039],[4585,5065,5623,6143,6623,7182,7617,8157,8694,9194,9629,10145,10688,11183,11622,12140,12638,13179,13636,14155,14610,15065,15459,16000,16478],[4754,5147,5727,6245,6723,7388,7761,8342,8881,9379,9815,10334,10854,11414,11870,12410,12928,13427,13884,14421,14921,15356,15771,16294,16786],[4856,5272,5832,6371,6870,7533,7906,8530,9050,9525,10004,10543,11144,11622,12119,12617,13179,13697,14174,14733,15193,15645,16083,16644,17121],[4980,5354,5935,6497,6974,7679,8073,8694,9255,9736,10230,10731,11332,11870,12388,12908,13427,14008,14446,15002,15481,15979,16415,16976,17472],[5065,5436,6079,6640,7119,7801,8219,8862,9422,9941,10437,10957,11579,12119,12598,13159,13697,14257,14755,15314,15813,16269,16746,17306,17826],[5147,5581,6228,6743,7245,7967,8382,9005,9587,10126,10625,11183,11808,12388,12845,13407,14008,14506,15044,15604,16166,16622,17079,17658,18180]],"D":[[3566,3852,4166,4479,4813,5124,5394,5703,6039,6349,6663,6884,7242,7555,7798,8109,8356,8757,8979,9337,9560,9803,10160,10450,10693],[3655,3967,4280,4611,4991,5324,5592,5883,6282,6528,6864,7219,7464,7798,8133,8402,8757,9002,9402,9693,10051,10271,10583,10894,11206],[3700,4098,4455,4790,5145,5414,5793,6151,6437,6840,7110,7419,7778,8088,8468,8757,9068,9447,9737,10116,10338,10693,11007,11340,11610],[3832,4166,4544,4878,5324,5616,5973,6349,6685,6998,7396,7710,8088,8402,8800,9068,9447,9782,10136,10473,10759,11097,11476,11785,12099],[3923,4280,4658,5036,5394,5793,6193,6485,6884,7287,7642,8041,8356,8733,9026,9447,9782,10136,10497,10874,11206,11543,11941,12255,12544],[4012,4435,4813,5213,5570,5973,6349,6685,7110,7464,7844,8242,8691,9002,9425,9737,10136,10497,10894,11230,11562,12008,12343,12701,13057],[4122,4522,4878,5350,5703,6151,6485,6932,7378,7734,8088,8511,8888,9337,9737,10116,10473,10852,11275,11610,12034,12411,12810,13101,13503],[4166,4611,5036,5438,5837,6307,6685,7129,7577,8041,8356,8800,9270,9604,10092,10450,10852,11206,11610,12034,12432,12836,13166,13570,13991],[4280,4771,5190,5592,6039,6437,6884,7378,7778,8175,8646,9026,9492,9914,10294,10717,11206,11562,12008,12411,12878,13166,13613,14016,14459],[4435,4836,5324,5726,6239,6685,7110,7486,8066,8378,8888,9337,9782,10201,10675,11051,11495,11964,12411,12836,13166,13679,14104,14505,14863],[4479,4924,5394,5837,6349,6840,7306,7734,8175,8710,9044,9535,10092,10518,10984,11430,11898,12321,12810,13146,13613,14104,14553,14863,15373],[4590,5059,5570,6039,6462,6975,7443,8023,8378,8888,9402,9803,10294,10808,11297,11675,12232,12678,13078,13570,14016,14505,14863,15373,15842],[4658,5124,5682,6193,6685,7129,7665,8109,8666,9068,9604,10116,10607,11118,11562,12054,12521,13034,13503,13991,14459,14863,15373,15842,16289],[4790,5324,5793,6307,6840,7331,7844,8356,8847,9425,9872,10382,10894,11430,11989,12390,12922,13391,13858,14372,14819,15352,15819,16265,16778],[4836,5394,5883,6437,6975,7464,8066,8534,9044,9560,10116,10675,11230,11653,12278,12701,13166,13725,14262,14752,15240,15776,16220,16734,17223],[4924,5438,6039,6596,7110,7710,8175,8757,9337,9872,10338,10894,11476,12008,12477,13034,13570,14151,14639,15196,15686,16174,16599,17179,17692],[5103,5527,6151,6706,7219,7929,8334,8957,9535,10070,10539,11097,11653,12255,12744,13326,13883,14417,14907,15486,16020,16489,16933,17489,18024],[5213,5659,6261,6840,7378,8088,8488,9157,9717,10228,10741,11319,11964,12477,13014,13546,14151,14704,15218,15819,16311,16797,17270,17870,18384],[5350,5749,6372,6975,7486,8242,8666,9337,9936,10450,10984,11519,12166,12744,13302,13858,14417,15041,15507,16109,16619,17158,17622,18228,18760],[5438,5837,6528,7129,7642,8378,8824,9513,10116,10675,11206,11765,12432,13014,13525,14128,14704,15308,15842,16443,16979,17470,17982,18583,19139],[5527,5994,6685,7242,7778,8556,9002,9670,10294,10874,11410,12008,12678,13302,13792,14394,15041,15574,16153,16755,17355,17848,18337,18959,19518]],"E":[[4494,4858,5253,5646,6067,6461,6801,7191,7614,8006,8399,8681,9128,9523,9833,10224,10534,11040,11322,11770,12050,12357,12809,13177,13482],[4607,5000,5393,5814,6291,6712,7049,7415,7920,8231,8654,9102,9409,9833,10254,10592,11040,11347,11854,12220,12669,12948,13343,13735,14129],[4664,5168,5617,6040,6486,6825,7305,7757,8116,8624,8961,9353,9805,10197,10673,11040,11432,11908,12276,12751,13034,13482,13877,14299,14634],[4830,5253,5729,6151,6712,7081,7529,8006,8429,8822,9325,9719,10197,10592,11096,11432,11908,12332,12782,13204,13566,13989,14466,14858,15253],[4945,5393,5872,6347,6801,7305,7810,8175,8681,9187,9635,10141,10534,11011,11379,11908,12332,12782,13231,13707,14129,14552,15055,15452,15814],[5058,5590,6067,6576,7023,7529,8006,8429,8961,9409,9888,10392,10953,11347,11882,12276,12782,13231,13735,14158,14577,15139,15561,16011,16460],[5196,5700,6151,6744,7191,7757,8175,8738,9300,9749,10197,10732,11207,11770,12276,12751,13204,13679,14214,14634,15171,15645,16149,16515,17024],[5253,5814,6347,6857,7359,7950,8429,8987,9550,10141,10534,11096,11684,12107,12726,13177,13679,14129,14634,15171,15674,16180,16601,17108,17639],[5393,6011,6543,7049,7614,8116,8681,9300,9805,10310,10899,11379,11967,12500,12978,13511,14129,14577,15139,15645,16236,16601,17164,17669,18229],[5590,6096,6712,7221,7866,8429,8961,9438,10168,10561,11207,11770,12332,12864,13457,13932,14494,15083,15645,16180,16601,17248,17780,18286,18737],[5646,6206,6801,7359,8006,8624,9213,9749,10310,10981,11403,12023,12726,13261,13848,14411,15000,15535,16149,16574,17164,17780,18344,18737,19379],[5786,6376,7023,7614,8145,8793,9381,10111,10561,11207,11854,12357,12978,13624,14242,14718,15420,15982,16487,17108,17669,18286,18737,19379,19974],[5872,6461,7162,7810,8429,8987,9665,10224,10925,11432,12107,12751,13374,14018,14577,15198,15786,16431,17024,17639,18229,18737,19379,19974,20538],[6040,6712,7305,7950,8624,9242,9888,10534,11153,11882,12445,13089,13735,14411,15113,15619,16293,16883,17473,18118,18682,19355,19944,20504,21149],[6096,6801,7415,8116,8793,9409,10168,10758,11403,12050,12751,13457,14158,14692,15476,16011,16601,17302,17980,18596,19212,19890,20448,21095,21712],[6206,6857,7614,8316,8961,9719,10310,11040,11770,12445,13034,13735,14466,15139,15731,16431,17108,17838,18456,19155,19775,20392,20928,21658,22304],[6431,6967,7757,8456,9102,10000,10507,11292,12023,12698,13285,13989,14692,15452,16067,16797,17501,18176,18794,19523,20197,20785,21348,22052,22723],[6576,7137,7894,8624,9300,10197,10703,11546,12248,12895,13541,14270,15083,15731,16406,17078,17838,18539,19186,19944,20564,21177,21772,22529,23174],[6744,7247,8034,8793,9438,10392,10925,11770,12526,13177,13848,14523,15337,16067,16771,17473,18176,18962,19551,20306,20953,21632,22220,22979,23652],[6857,7359,8231,8987,9635,10561,11126,11993,12751,13457,14129,14831,15674,16406,17052,17812,18539,19298,19974,20731,21406,22021,22669,23428,24129],[6967,7552,8429,9128,9805,10786,11347,12188,12978,13707,14383,15139,15982,16771,17389,18146,18962,19635,20365,21122,21882,22499,23118,23903,24609]],"F":[[4793,5181,5602,6023,6470,6890,7254,7668,8119,8538,8958,9259,9735,10157,10486,10904,11236,11776,12074,12554,12852,13182,13661,14053,14379],[4913,5335,5754,6199,6711,7158,7519,7909,8446,8779,9228,9709,10035,10486,10935,11297,11776,12102,12641,13031,13512,13811,14230,14649,15069],[4975,5514,5991,6440,6919,7277,7790,8270,8655,9196,9559,9973,10458,10876,11384,11776,12194,12701,13092,13601,13902,14379,14800,15248,15608],[5152,5602,6112,6562,7158,7552,8032,8538,8990,9410,9945,10367,10876,11297,11833,12194,12701,13156,13633,14081,14471,14921,15431,15847,16267],[5274,5754,6263,6772,7254,7790,8331,8718,9259,9799,10277,10815,11236,11744,12135,12701,13156,13633,14111,14619,15069,15520,16057,16478,16865],[5393,5962,6470,7011,7490,8032,8538,8990,9559,10035,10545,11085,11685,12102,12674,13092,13633,14111,14649,15100,15547,16147,16597,17076,17557],[5541,6079,6562,7189,7668,8270,8718,9319,9918,10399,10876,11445,11952,12554,13092,13601,14081,14589,15159,15608,16179,16686,17223,17614,18155],[5602,6199,6772,7313,7848,8479,8990,9587,10186,10815,11236,11833,12462,12913,13570,14053,14589,15069,15608,16179,16719,17258,17704,18246,18814],[5754,6412,6981,7519,8119,8655,9259,9918,10458,10995,11626,12135,12762,13330,13839,14411,15069,15547,16147,16686,17317,17704,18306,18844,19443],[5962,6503,7158,7698,8389,8990,9559,10067,10845,11264,11952,12554,13156,13718,14352,14858,15456,16088,16686,17258,17704,18393,18964,19503,19983],[6023,6622,7254,7848,8538,9196,9823,10399,10995,11713,12163,12822,13570,14144,14766,15370,16000,16568,17223,17674,18306,18964,19566,19983,20669],[6171,6804,7490,8119,8688,9378,10006,10784,11264,11952,12641,13182,13839,14532,15191,15698,16445,17046,17585,18246,18844,19503,19983,20669,21302],[6263,6890,7636,8331,8990,9587,10306,10904,11654,12194,12913,13601,14262,14949,15547,16206,16836,17525,18155,18814,19443,19983,20669,21302,21902],[6440,7158,7790,8479,9196,9856,10545,11236,11897,12674,13273,13961,14649,15370,16120,16658,17376,18006,18637,19323,19924,20642,21269,21870,22557],[6503,7254,7909,8655,9378,10035,10845,11475,12163,12852,13601,14352,15100,15668,16507,17076,17704,18453,19175,19835,20490,21213,21811,22499,23158],[6622,7313,8119,8869,9559,10367,10995,11776,12554,13273,13902,14649,15431,16147,16778,17525,18246,19027,19685,20432,21090,21748,22319,23098,23788],[6860,7432,8270,9014,9709,10665,11205,12043,12822,13540,14171,14921,15668,16478,17135,17915,18664,19386,20044,20821,21542,22169,22769,23516,24236],[7011,7610,8418,9196,9918,10876,11415,12312,13062,13752,14443,15219,16088,16778,17497,18213,19027,19772,20465,21269,21933,22588,23220,24029,24718],[7189,7730,8568,9378,10067,11085,11654,12554,13361,14053,14766,15489,16359,17135,17884,18637,19386,20222,20853,21660,22347,23070,23697,24509,25224],[7313,7848,8779,9587,10277,11264,11863,12791,13601,14352,15069,15820,16719,17497,18186,18997,19772,20580,21302,22108,22829,23487,24176,24985,25736],[7432,8059,8990,9735,10458,11502,12102,13002,13839,14619,15342,16147,17046,17884,18545,19353,20222,20942,21720,22529,23338,23997,24657,25493,26245]]};                                                                               // Dupli 25/32 mm, model AO10, retail incl. VAT (catalogue 2026)
+
+// Catalogue limits per model (Dupli 25/32 mm). BB24 minimum width is 30 cm in the catalogue; Inriver says 25 (open deviation).
+var MODELS = {
+  AO10: { code:'AO10', name:'Free-hanging, one cord',         surcharge:0,   minW:40, maxW:300, minH:10, maxH:300 },
+  AO20: { code:'AO20', name:'Two cords, free parking',        surcharge:730, minW:40, maxW:300, minH:10, maxH:300 },
+  BB24: { code:'BB24', name:'Stepless cord brake, free parking', surcharge:437, minW:30, maxW:150, minH:10, maxH:230 }
+};
+// Fabric list (Dupli, light-transmitting): fabrics 52500-52516 from the collection overview; the rest of the 109 active fabrics are not added yet. price = price table key. Basic = "Bu" in the fabric list.
+var FABRICS = [
+  { id:'52500', group:'B', price:'B', label:'Group B', colour:'White', hex:'#F0F0EE', material:'100% PES', sizes:[25] },
+  { id:'52501', group:'E', price:'E', label:'Group E', colour:'White', hex:'#F0F0EE', material:'100% PES', sizes:[25,32] },
+  { id:'52502', group:'A', price:'A', label:'Group A', colour:'White', hex:'#F0F0EE', material:'100% PES', sizes:[25,32] },
+  { id:'52503', group:'A', price:'A', label:'Group A', colour:'White', hex:'#F0F0EE', material:'100% PES', sizes:[25,32] },
+  { id:'52504', group:'E', price:'E', label:'Group E', colour:'White', hex:'#F0F0EE', material:'100% PES', sizes:[25,32] },
+  { id:'52505', group:'B', price:'B', label:'Group B', colour:'White', hex:'#F0F0EE', material:'100% PES', sizes:[25,32] },
+  { id:'52506', group:'E', price:'E', label:'Group E', colour:'White', hex:'#F0F0EE', material:'100% PES', sizes:[25] },
+  { id:'52507', group:'Bu', price:'BU', label:'Basic', colour:'White', hex:'#F0F0EE', material:'100% PES', sizes:[25] },
+  { id:'52508', group:'E', price:'E', label:'Group E', colour:'White', hex:'#F0F0EE', material:'100% PES', sizes:[25,32] },
+  { id:'52509', group:'Bu', price:'BU', label:'Basic', colour:'Beige', hex:'#E3D6B8', material:'100% PES', sizes:[25] },
+  { id:'52510', group:'B', price:'B', label:'Group B', colour:'Beige', hex:'#E3D6B8', material:'100% PES', sizes:[25,32] },
+  { id:'52511', group:'D', price:'D', label:'Group D', colour:'Beige', hex:'#E3D6B8', material:'100% PES', sizes:[25] },
+  { id:'52512', group:'B', price:'B', label:'Group B', colour:'Beige', hex:'#E3D6B8', material:'100% PES', sizes:[25,32] },
+  { id:'52513', group:'C', price:'C', label:'Group C', colour:'Beige', hex:'#E3D6B8', material:'100% PES', sizes:[25,32] },
+  { id:'52514', group:'A', price:'A', label:'Group A', colour:'Beige', hex:'#E3D6B8', material:'100% PES', sizes:[25,32] },
+  { id:'52515', group:'D', price:'D', label:'Group D', colour:'Beige', hex:'#E3D6B8', material:'100% PES', sizes:[25] },
+  { id:'52516', group:'A', price:'A', label:'Group A', colour:'Beige', hex:'#E3D6B8', material:'100% PES', sizes:[25,32] }
+];
+var PROFILES = [
+  { n:1, name:'White',                       hex:'#F0F0EE', extra:false },
+  { n:2, name:'Grey',                        hex:'#9E9E9C', extra:false },
+  { n:3, name:'Anthracite',                  hex:'#3A3A38', extra:false },
+  { n:4, name:'Beige',                       hex:'#D4C5A0', extra:false },
+  { n:5, name:'Black',                       hex:'#1A1A18', extra:false },
+  { n:6, name:'Brushed aluminium natural',   hex:'#ABA498', extra:true },
+  { n:7, name:'Brushed aluminium champagne', hex:'#C6B688', extra:true }
+];
+// Products shown in step 1. Only Dupli is configurable in this test.
+var PRODUCTS = [
+  { id:'dupli',    name:'Dupli 25 / 32 mm', note:'Light-transmitting, double pleat', live:true },
+  { id:'pleated20',name:'Pleated 20 mm',    note:'Single pleat', live:false },
+  { id:'roller',   name:'Roller blinds',    note:'', live:false },
+  { id:'wood',     name:'Wood venetians',   note:'', live:false },
+  { id:'vertical', name:'Vertical blinds',  note:'', live:false }
+];
+var WINDOW_TYPES = [ { id:'rect', name:'Rectangular windows', live:true }, { id:'roof', name:'Roof window', live:false }, { id:'special', name:'Special window', live:false } ];
+// Operation per model, as seen in WoonTotaal: A_10 + O = AO10, A_20 + O = AO20, B_24 + B = BB24, A_10 + E (motor) = AE10.
+var MOTORISATIONS = ['12V RTS','MotionBlinds','Rechargeable RTS','24V WT','Eve MotionBlinds'];
+var MOTOR_FIELDS = { '12V RTS':['psu','phone','remote','ext','tsens','ssens','wall'], 'MotionBlinds':['phone','remote'] };   // other motorisations: fields not seen yet
+var SPECIALS = ['No','TrueFit (A2)','TrueFit (M)','Sticking on the glass (A3)'];
+var MOUNTINGS = ['Ceiling (in window frame)','Combi bracket'];   // values seen so far, full list not loaded
+var DISC_REASONS = ['Wrong measurement','Agreed with customer service','Campaign','Other'];   // example reasons, to be confirmed
+var ORDER = { lines:[], nextId:1, info:'', stage:'edit', sel:null, no:null };
+var ASK = null;   // { lineId, field } the assistant is waiting for
+
+function fnum(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+function fm(n){ return MARKET.prefix + ' ' + fnum(n); }
+function dec(n){ return String(n).replace('.', ','); }
+function r1(x){ return Math.round(x*10)/10; }
+function num(v){ if (v===''||v==null) return NaN; return parseFloat(String(v).replace(',','.')); }
+function band(v,min){ return Math.max(min, Math.ceil(v/10 - 1e-9)*10); }
+function fabricById(id){ for (var i=0;i<FABRICS.length;i++) if (FABRICS[i].id===id) return FABRICS[i]; return null; }
+function esc(s){ return String(s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+function newLine(p){
+  var l = { id:ORDER.nextId++, marking:'', product:'dupli', winType:'rect', model:'', fabric:'', pleat:0, mtype:'', w:'', h:'', qty:1, profile:0,
+    op:'cord', opLen:80, child:'Yes', gripMat:'Metal', gripType:'', side:'', motor:'', psu:'', phone:'', remote:'', ext:'', tsens:'', ssens:'', wall:'',
+    special:'No', mount:'', sideOpt:'No', mprofile:'No', finish:'Standard', disc:'', discWhy:'', remark:'', note:'' };
+  for (var k in p) l[k]=p[k];
+  if (!l.marking) l.marking='Line '+(ORDER.lines.length+1);
+  ORDER.lines.push(l); return l;
+}
+function normalize(l){
+  if (l.model==='BB24') { if (l.op!=='motor') l.op='grip'; }
+  else { if (l.op==='grip' || !l.op) l.op='cord'; }
+  if (l.model!=='BB24' && l.special!=='No') l.special='No';
+}
+function setOp(l, op){
+  var was=l.op; l.op=op;
+  if (op==='motor'){
+    l.opLen=31; l.child=''; l.motor=l.motor||'12V RTS'; l.psu=l.psu||'12V battery LI-ION White'; l.phone=l.phone||'No'; l.remote=l.remote||'15-channel black';
+    l.note='Motor chosen: operation length set to 31 cm and child safety removed. Operation side is now required.';
+  } else if (was==='motor'){
+    l.opLen=80; l.child='Yes'; l.motor=''; l.psu=''; l.phone=''; l.remote=''; l.ext=''; l.tsens=''; l.ssens=''; l.wall=''; l.side='';
+    l.note='Motor removed: operation length is back to 80 cm and child safety to Yes.';
+  }
+}
+function modelCode(l){
+  if (!l.model) return '';
+  if (l.op==='motor') return l.model==='AO10' ? 'AE10' : l.model+'+motor';
+  if (l.model==='BB24' && l.special==='Sticking on the glass (A3)') return 'BB24A3';
+  return l.model;
+}
+function opLabel(l){ return l.op==='motor' ? 'Motor (E)' : (l.op==='grip' ? 'Operating grip (B)' : 'Cord (O)'); }
+function lineById(id){ for (var i=0;i<ORDER.lines.length;i++) if (ORDER.lines[i].id===id) return ORDER.lines[i]; return null; }
+function lineNo(l){ return ORDER.lines.indexOf(l)+1; }
+function prodW(l){ var w=num(l.w); if (isNaN(w)) return NaN; return l.mtype==='frame' ? r1(w-FRAME_DEDUCT_CM) : r1(w); }
+
+function validate(l){
+  var miss=[], err=[];
+  normalize(l);
+  if (!l.product) miss.push('product');
+  if (!l.model) miss.push('model');
+  if (!l.fabric) miss.push('fabric');
+  if (!l.pleat) miss.push('pleat');
+  if (!l.mtype) miss.push('mtype');
+  if (isNaN(num(l.w))) miss.push('w');
+  if (isNaN(num(l.h))) miss.push('h');
+  if (!l.profile) miss.push('profile');
+  var f = l.fabric ? fabricById(l.fabric) : null;
+  if (l.fabric && !f) err.push({ field:'fabric', msg:'Fabric '+l.fabric+' is not in the selection. Available: '+FABRICS.map(function(x){return x.id;}).join(', ')+'.', fixes:[{label:'Pick another fabric', ask:'fabric'}] });
+  if (f && l.pleat && f.sizes.indexOf(l.pleat)<0) {
+    err.push({ field:'pleat', msg:'Fabric '+f.id+' is not available in '+l.pleat+' mm. It comes in '+f.sizes.join(' / ')+' mm only.',
+      fixes:[{label:'Switch to '+f.sizes[0]+' mm', set:{pleat:f.sizes[0]}},{label:'Pick another fabric', ask:'fabric'}] });
+  }
+  var m = MODELS[l.model], W = prodW(l), H = num(l.h);
+  if (m && !isNaN(W)) {
+    var how = l.mtype==='frame' ? ' (frame size '+dec(num(l.w))+' cm minus 3 mm)' : '';
+    if (W < m.minW) err.push({ field:'w', msg:'Production width '+dec(W)+' cm'+how+' is below the '+m.code+' minimum of '+m.minW+' cm.' });
+    if (W > m.maxW) err.push({ field:'w', msg:'Production width '+dec(W)+' cm'+how+' is above the '+m.code+' maximum of '+m.maxW+' cm.' });
+  }
+  if (m && !isNaN(H)) {
+    if (H < m.minH) err.push({ field:'h', msg:'Height '+dec(H)+' cm is below the '+m.code+' minimum of '+m.minH+' cm.' });
+    if (H > m.maxH) err.push({ field:'h', msg:'Height '+dec(H)+' cm is above the '+m.code+' maximum of '+m.maxH+' cm.' });
+  }
+  if (l.model==='BB24' && l.op==='grip' && l.special!=='Sticking on the glass (A3)' && !l.gripType) miss.push('gripType');
+  if (l.op==='motor') {
+    if (l.model && l.model!=='AO10') err.push({ field:'op', msg:'Motor was only seen with AO10 (model code AE10). '+l.model+' with motor is not in this test.', fixes:[{label:'Use AO10', set:{model:'AO10'}},{label:'Remove motor', set:{op:'cord'}}] });
+    if (!l.side) miss.push('side');
+  }
+  var q = Number(l.qty); if (!(q>=1) || q!==Math.floor(q)) err.push({ field:'qty', msg:'Quantity must be a whole number of 1 or more.' });
+  return { miss:miss, err:err, ok:(!miss.length && !err.length) };
+}
+function price(l){
+  var v = validate(l); if (!v.ok) return null;
+  if (l.op==='motor') return { pending:'Motor models (AE10) are not priced in this test: the model surcharge is not loaded.', qty:Number(l.qty)||1 };
+  if (l.special && l.special!=='No') return { pending:'The surcharge for '+l.special+' is not loaded. Not priced in this test.', qty:Number(l.qty)||1 };
+  var f=fabricById(l.fabric), m=MODELS[l.model], p=PROFILES[l.profile-1];
+  var W=prodW(l), H=num(l.h), bw=band(W,PRICE_W0), bh=band(H,PRICE_H0);
+  var base = Math.round(PRICES[f.price][(bh-PRICE_H0)/10][(bw-PRICE_W0)/10]);
+  var prof = p.extra ? MARKET.profileSurcharge : 0, mod = m.surcharge;
+  var netBase = Math.round(base/(1+MARKET.vat)*(1-TERMS.product));
+  var netMod  = Math.round(mod/(1+MARKET.vat)*(1-TERMS.surcharge));
+  var netProf = Math.round(prof/(1+MARKET.vat)*(1-TERMS.surcharge));
+  var retail = base+mod+prof, net = netBase+netMod+netProf, qty = Number(l.qty)||1;
+  return { W:W, H:H, bw:bw, bh:bh, base:base, mod:mod, prof:prof, retail:retail, retailEx:Math.round(retail/(1+MARKET.vat)), netBase:netBase, netMod:netMod, netProf:netProf, net:net, qty:qty };
+}
+function orderTotals(){
+  var t={ n:0, ok:0, net:0, retail:0, retailEx:0 };
+  t.pending=0;
+  ORDER.lines.forEach(function(l){ t.n++; var p=price(l); if(p && p.pending){ t.ok++; t.pending++; } else if(p){ t.ok++; t.net+=p.net*p.qty; t.retail+=p.retail*p.qty; t.retailEx+=p.retailEx*p.qty; } });
+  t.complete = t.n>0 && t.ok===t.n; return t;
+}
+function profileByWords(s, strict){
+  if (/champagne/.test(s)) return 7;
+  if (/brushed|aluminium|aluminum|natural alu/.test(s)) return 6;
+  if (/anthracite|antrasitt/.test(s)) return 3;
+  if (strict) {
+    if (/\b(pure white|white|hvit)\b/.test(s)) return 1;
+    if (/\b(grey|gray|grå)\b/.test(s)) return 2;
+    if (/\bbeige\b/.test(s)) return 4;
+    if (/\b(black|sort)\b/.test(s)) return 5;
+  }
+  return 0;
+}
+
+// ── parser: natural language → attributes ──
+var DIM_RE = /(\d+(?:[.,]\d+)?)\s*(?:cm)?\s*(?:x|×|by|\*)\s*(\d+(?:[.,]\d+)?)/i;
+var ROOMS = /(living room|dining room|kitchen|bedroom|bathroom|office|hallway|nursery|kids room|study|basement|garage|loft|guest room)/i;
+function extract(seg, expect){
+  var s = seg.toLowerCase(), a = {}, m;
+  if ((m = s.match(/\b(ao10|ao20|bb24)\b/))) a.model = m[1].toUpperCase();
+  if ((m = s.match(/\b(5\d{4})\b/))) a.fabric = m[1];
+  if ((m = s.match(/\b(25|32)\s*mm\b/))) a.pleat = +m[1];
+  if (/frame size|frame measure|frame width|karm|inside (the )?frame|inner frame/.test(s) || (expect==='mtype' && /^\W*frame\b/.test(s))) a.mtype='frame';
+  else if (/production size|production measure|net size|net measure|as given|exact size|produksjon|nettom|made to size/.test(s) || (expect==='mtype' && /^\W*production\b/.test(s))) a.mtype='production';
+  if (/double (handle|grip)/.test(s) || (expect==='gripType' && /^\W*double/.test(s))) a.gripType='Double handle';
+  else if (/no handle|without (a )?handle|handle none|operation type none/.test(s) || (expect==='gripType' && /^\W*(none|no)\b/.test(s))) a.gripType='None';
+  if (/\bmotor(i[sz]ed)?\b/.test(s) && !/no motor|without motor|remove motor/.test(s)) a.op='motor';
+  else if (/no motor|without motor|remove motor|\bcord\b/.test(s) && !(expect==='side')) { if (/no motor|without motor|remove motor/.test(s)) a.op='cord'; }
+  var sd = s.match(/\b(?:operation|control)\s*side\s*(?:to|=|:)?\s*(left|right)\b/) || s.match(/\b(left|right)[- ]?(?:hand)?\s*(?:operation|control)\b/) || (expect==='side' ? s.match(/^\W*(left|right)\b/) : null);
+  if (sd) a.side = sd[1]==='left' ? 'Left' : 'Right';
+  if (/sticking on the glass|\ba3\b/.test(s)) a.special='Sticking on the glass (A3)';
+  var ctx = /profile|frames\b|colour|color|headrail|rail\b/.test(s.replace(/frame size|frame measure/g,''));
+  var pc = profileByWords(s, ctx || expect==='profile'); if (pc) a.profile = pc;
+  if ((m = s.match(DIM_RE))) { a.w=num(m[1]); a.h=num(m[2]); }
+  else {
+    var mw = s.match(/\bwidth\s*(?:to|=|of|:)?\s*(\d+(?:[.,]\d+)?)/), mh = s.match(/\bheight\s*(?:to|=|of|:)?\s*(\d+(?:[.,]\d+)?)/);
+    if (mw) a.w=num(mw[1]); if (mh) a.h=num(mh[1]);
+  }
+  if (a.w>400) a.w=a.w/10; if (a.h>400) a.h=a.h/10;
+  if ((m = s.match(/\b(\d+)\s+(?:[a-z]+\s+){0,2}(?:blinds?|windows?|pcs|pieces|units)\b/)) || (m = s.match(/\b(?:qty|quantity)\s*(?:to|=|of|:)?\s*(\d+)/))) a.qty=+m[1];
+  return a;
+}
+function targetsFor(seg){
+  var s = seg.toLowerCase(), m = s.match(/\bline\s*(\d+)/);
+  if (m) { var L = ORDER.lines[+m[1]-1]; return L ? [L] : []; }
+  var byLabel = ORDER.lines.filter(function(l){ var w=l.marking.toLowerCase().split(' ')[0]; return w.length>2 && s.indexOf(w)>=0 && !/^line$/.test(w); });
+  if (byLabel.length) return byLabel;
+  if (/\b(both|all|every|each|these|them|all of them)\b/.test(s)) return ORDER.lines.slice();
+  var p = ASK && lineById(ASK.lineId); if (p) return [p];
+  return ORDER.lines.length ? [ORDER.lines[ORDER.lines.length-1]] : [];
+}
+var EDIT_VERB = /\b(change|set|make|switch|update|replace|use|pick|choose|select|go in|go into|should be|must be|instead|swap)\b/;
+function applyAttrs(l, a){
+  var ch=[];
+  ['model','fabric','pleat','mtype','profile','qty','gripType','side','special'].forEach(function(k){ if (a[k]!=null && a[k]!==l[k]) { l[k]=a[k]; ch.push(k); } });
+  if (a.op && a.op!==l.op) { setOp(l,a.op); ch.push('op'); }
+  normalize(l);
+  if (a.w!=null && !isNaN(a.w) && a.w!==num(l.w)) { l.w=a.w; ch.push('w'); }
+  if (a.h!=null && !isNaN(a.h) && a.h!==num(l.h)) { l.h=a.h; ch.push('h'); }
+  return ch;
+}
+// returns { created:[lines], edited:[{line,changed}], removed:[names], matched:bool }
+function applyText(text){
+  var out = { created:[], edited:[], removed:[], matched:false };
+  var NUMW={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8}, low=text.toLowerCase();
+  var expl = /\bline\s*\d+/.test(low) || ORDER.lines.some(function(l){ var w=l.marking.toLowerCase().split(' ')[0]; return w.length>2 && low.indexOf(w)>=0; });
+  if (!DIM_RE.test(low) && !expl && /\b(order|need|want|add|new)\b/.test(low) && /\b(ao10|ao20|bb24|blinds?|dupli\w*|pleated|windows?)\b/.test(low)) {
+    var cm = low.match(/\b(\d+|one|two|three|four|five|six|seven|eight)\s+(?:x\s*)?(ao10|ao20|bb24|blinds?|dupli\w*|windows?)\b/);
+    var n = cm ? (NUMW[cm[1]]||+cm[1]) : 1; if (n<1||n>20) n=1;
+    var mm = low.match(/\b(ao10|ao20|bb24)\b/), model = mm ? mm[1].toUpperCase() : '', made=[];
+    for (var i=0;i<n;i++) made.push(newLine({ model:model }));
+    text.replace(/\b(one|the other|other one|another)\s+(with|has|in)\b/gi,', $1 $2').split(/,|;|\band\b|\bwhile\b/i).forEach(function(cl){
+      var c=cl.trim(), a=extract(c,null); delete a.model; delete a.qty; delete a.w; delete a.h; if(!Object.keys(a).length) return;
+      var tg = /^(the )?(first|one)\b/i.test(c) ? [made[0]] : (/^(the )?(other|second|another|last)\b/i.test(c) ? [made[n-1]] : made);
+      tg.forEach(function(l){ applyAttrs(l,a); });
+    });
+    out.created=made; out.matched=true; return out;
+  }
+  var segs = text.split(/\.(?=\s|$)|;|\n|\bthen\b|\balso\b/i).map(function(x){return x.trim();}).filter(Boolean);
+  var expect = ASK ? ASK.field : null;
+  segs.forEach(function(seg){
+    var s = seg.toLowerCase(), a = extract(seg, expect);
+    var hasDim = a.w!=null && a.h!=null;
+    var rm = /\b(remove|delete|drop)\b/.test(s);
+    var targets = targetsFor(seg), explicit = /\bline\s*\d+/.test(s) || ORDER.lines.some(function(l){ var w=l.marking.toLowerCase().split(' ')[0]; return w.length>2 && s.indexOf(w)>=0; });
+    if (rm && explicit && targets.length) {
+      targets.forEach(function(l){ out.removed.push(l.marking); ORDER.lines.splice(ORDER.lines.indexOf(l),1); if (ASK && ASK.lineId===l.id) ASK=null; });
+      out.matched = true; return;
+    }
+    if (hasDim && !(EDIT_VERB.test(s) && explicit && !/\badd\b/.test(s))) {
+      var room = seg.match(ROOMS), name = room ? room[1].replace(/\b\w/g,function(c){return c.toUpperCase();}) : '';
+      var l = newLine({ marking:name });
+      applyAttrs(l, a); out.created.push(l); out.matched = true; return;
+    }
+    var keys = Object.keys(a);
+    if (keys.length && targets.length) {
+      targets.forEach(function(l){ var ch = applyAttrs(l, a); out.edited.push({ line:l, changed:ch }); });
+      out.matched = true;
+    }
+  });
+  return out;
+}
+function firstGap(){
+  var order = ['model','fabric','pleat','w','mtype','profile','gripType','side'];
+  for (var k=0;k<ORDER.lines.length;k++){ var vv=validate(ORDER.lines[k]); if (vv.err.length && vv.err[0].fixes) return { line:ORDER.lines[k], field:'fix', err:vv.err[0] }; }
+  for (var i=0;i<ORDER.lines.length;i++){
+    var l=ORDER.lines[i], v=validate(l);
+    if (v.err.length && v.err[0].fixes) return { line:l, field:'fix', err:v.err[0] };
+    for (var j=0;j<order.length;j++){
+      var f=order[j]; if (v.miss.indexOf(f)>=0 && f!=='w' ||  (f==='w' && (v.miss.indexOf('w')>=0||v.miss.indexOf('h')>=0))) return { line:l, field:f };
+    }
+    if (v.err.length) return { line:l, field:'size', err:v.err[0] };
+  }
+  return null;
+}
+/*END ENGINE*/
+// ───────────── ROYAL API: rules, fabrics, limits and prices come from the server. This block replaces the local test engine above. ─────────────
+var API = { url:'https://ngegzucmffdaduzjhymf.supabase.co/functions/v1/royal-api/', key:'sb_publishable_kVxSJVBr0okVKzkcNWK6Tw_khYlJYps', ready:false, version:'' };   // publishable key: safe in the browser. The service key lives only inside the edge function.
+var LIMITS = {}, PCACHE = {}, PBUSY = {}, PWAIT = false;
+PRICES = null;   // the old local price table is no longer used
+function apiCall(path, body){
+  return fetch(API.url+path, { method:'POST', headers:{ 'Content-Type':'application/json', apikey:API.key, Authorization:'Bearer '+API.key }, body:JSON.stringify(body) }).then(function(r){ return r.json(); });
+}
+function colourHex(d){ d=String(d||'').toLowerCase(); if (/white|hvit/.test(d)) return '#F0F0EE'; if (/beige|sand|cream|ecru/.test(d)) return '#E3D6B8'; if (/grey|gray/.test(d)) return '#9E9E9C'; if (/black|anthracite/.test(d)) return '#3A3A38'; return '#E6E9ED'; }
+function loadCatalog(){
+  return apiCall('catalog', { market:MARKET.code }).then(function(c){
+    if (!c || c.error || !c.fabrics || !c.limits) throw new Error('catalog');
+    API.version = c.ruleset_version; LIMITS = {};
+    c.limits.forEach(function(d){ LIMITS[d.model_code+'|'+d.fabric_type1+'|'+d.fabric_group] = d; });
+    var sur = {}; c.models.forEach(function(m){ sur[m.model_code] = m.surcharge; });
+    Object.keys(MODELS).forEach(function(k){
+      var m = MODELS[k], a = [1e9,0,1e9,0], any = false;
+      for (var x in LIMITS){ var d = LIMITS[x]; if (d.model_code!==k || (d.fabric_type1!=='D25' && d.fabric_type1!=='D32')) continue; any = true;
+        if (d.min_width_cm!=null) a[0]=Math.min(a[0],d.min_width_cm); if (d.max_width_cm!=null) a[1]=Math.max(a[1],d.max_width_cm); if (d.min_height_cm!=null) a[2]=Math.min(a[2],d.min_height_cm); if (d.max_height_cm!=null) a[3]=Math.max(a[3],d.max_height_cm); }
+      if (any){ m.minW=a[0]; m.maxW=a[1]; m.minH=a[2]; m.maxH=a[3]; }
+      if (sur[k]!=null) m.surcharge = sur[k];
+    });
+    var by = {};
+    c.fabrics.forEach(function(f){
+      if (f.fabric_type!=='D25' && f.fabric_type!=='D32') return;
+      var usable = Object.keys(MODELS).some(function(mk){ return !!LIMITS[mk+'|'+f.fabric_type+'|'+f.fabric_group]; }); if (!usable) return;
+      var id = String(f.design_number), e = by[id];
+      if (!e) e = by[id] = { id:id, colour:f.description||'', hex:colourHex(f.description), material:'', sizes:[], art:{} };
+      var sz = f.fabric_type==='D25' ? 25 : 32; e.sizes.push(sz);
+      e.art[sz] = { fabric_id:f.fabric_id, fabric_group:f.fabric_group, price_group:f.price_group };
+    });
+    FABRICS = Object.keys(by).sort().map(function(k){ var e = by[k]; e.sizes.sort(function(a,b){ return a-b; }); var pg = e.art[e.sizes[0]].price_group, g = /^Bu/.test(pg) ? 'Basic' : pg; e.group = g; e.price = g; e.label = g==='Basic' ? 'Basic' : 'Group '+g; return e; });
+    API.ready = true;
+  });
+}
+function fabArt(l){ var f = l.fabric ? fabricById(l.fabric) : null; return (f && l.pleat) ? (f.art[l.pleat] || null) : null; }
+function limFor(l){ var a = fabArt(l); if (!a || !l.model) return null; return LIMITS[l.model+'|D'+l.pleat+'|'+a.fabric_group] || null; }
+function priceKeyOf(l){ var a = fabArt(l); return a ? [l.model, a.fabric_id, prodW(l), num(l.h)].join('|') : ''; }
+function fabricChips(l){ return FABRICS.filter(function(f){ return !l.pleat || f.sizes.indexOf(l.pleat)>=0; }).slice(0,12).map(function(f){ return { label:f.id+' · '+f.label, send:f.id }; }); }
+function dn(v){ return v==null ? '?' : dec(v); }
+function limitHtml(l, m){
+  var lim = limFor(l);
+  if (lim) return '<div class="sub">Limits for '+l.model+' with this fabric: width '+dn(lim.min_width_cm)+' to '+dn(lim.max_width_cm)+' cm, height '+dn(lim.min_height_cm)+' to '+dn(lim.max_height_cm)+' cm'+(lim.max_area_m2!=null ? ', max area '+dn(lim.max_area_m2)+' m²' : '')+'.'+(lim.note ? ' <i>Note: '+esc(lim.note)+'.</i>' : '')+' Fabric width against blind size is not checked yet (rule not confirmed).</div>';
+  if (m) return '<div class="sub">Limits for '+m.code+': width '+m.minW+' to '+m.maxW+' cm, height '+m.minH+' to '+m.maxH+' cm across fabrics. Choose fabric and pleat width to see the exact limits.</div>';
+  return '<div class="sub">Choose a model to see its limits.</div>';
+}
+function validate(l){
+  var miss=[], err=[];
+  normalize(l);
+  if (!API.ready) err.push({ field:'model', msg:'The rules have not been loaded from the Royal API. Reload the page.' });
+  if (!l.product) miss.push('product');
+  if (!l.model) miss.push('model');
+  if (!l.fabric) miss.push('fabric');
+  if (!l.pleat) miss.push('pleat');
+  if (!l.mtype) miss.push('mtype');
+  if (isNaN(num(l.w))) miss.push('w');
+  if (isNaN(num(l.h))) miss.push('h');
+  if (!l.profile) miss.push('profile');
+  var f = l.fabric ? fabricById(l.fabric) : null;
+  if (l.fabric && !f) err.push({ field:'fabric', msg:'Fabric '+l.fabric+' is not in the selection.', fixes:[{label:'Pick another fabric', ask:'fabric'}] });
+  if (f && l.pleat && f.sizes.indexOf(l.pleat)<0) {
+    err.push({ field:'pleat', msg:'Fabric '+f.id+' is not available in '+l.pleat+' mm. It comes in '+f.sizes.join(' / ')+' mm only.',
+      fixes:[{label:'Switch to '+f.sizes[0]+' mm', set:{pleat:f.sizes[0]}},{label:'Pick another fabric', ask:'fabric'}] });
+  }
+  var a = fabArt(l), lim = limFor(l), W = prodW(l), H = num(l.h);
+  if (a && l.model && !lim) {
+    var others = Object.keys(MODELS).filter(function(k){ return k!==l.model && LIMITS[k+'|D'+l.pleat+'|'+a.fabric_group]; });
+    err.push({ field:'model', msg:'Model '+l.model+' cannot be combined with fabric '+f.id+' in '+l.pleat+' mm.',
+      fixes: others.map(function(k){ return { label:'Use '+k, set:{model:k} }; }).concat([{ label:'Pick another fabric', ask:'fabric' }]) });
+  }
+  if (lim) {
+    if (lim.min_width_cm==null || lim.max_width_cm==null || lim.min_height_cm==null || lim.max_height_cm==null) err.push({ field:'w', msg:'The limits for '+l.model+' with this fabric are incomplete in the data, so it cannot be ordered yet.' });
+    else {
+      if (!isNaN(W)) {
+        var how = l.mtype==='frame' ? ' (frame size '+dec(num(l.w))+' cm minus 3 mm)' : '';
+        if (W < lim.min_width_cm) err.push({ field:'w', msg:'Production width '+dec(W)+' cm'+how+' is below the '+l.model+' minimum of '+dec(lim.min_width_cm)+' cm for this fabric.' });
+        if (W > lim.max_width_cm) err.push({ field:'w', msg:'Production width '+dec(W)+' cm'+how+' is above the '+l.model+' maximum of '+dec(lim.max_width_cm)+' cm for this fabric.' });
+      }
+      if (!isNaN(H)) {
+        if (H < lim.min_height_cm) err.push({ field:'h', msg:'Height '+dec(H)+' cm is below the '+l.model+' minimum of '+dec(lim.min_height_cm)+' cm for this fabric.' });
+        if (H > lim.max_height_cm) err.push({ field:'h', msg:'Height '+dec(H)+' cm is above the '+l.model+' maximum of '+dec(lim.max_height_cm)+' cm for this fabric.' });
+      }
+      if (lim.max_area_m2!=null && !isNaN(W) && !isNaN(H) && W*H/10000 > lim.max_area_m2) err.push({ field:'h', msg:'Area '+dec(Math.round(W*H/100)/100)+' m² is above the maximum of '+dec(lim.max_area_m2)+' m² for this fabric.' });
+    }
+  }
+  if (l.model==='BB24' && l.op==='grip' && l.special!=='Sticking on the glass (A3)' && !l.gripType) miss.push('gripType');
+  if (l.op==='motor') {
+    if (l.model && l.model!=='AO10') err.push({ field:'op', msg:'Motor was only seen with AO10 (model code AE10). '+l.model+' with motor is not in this test.', fixes:[{label:'Use AO10', set:{model:'AO10'}},{label:'Remove motor', set:{op:'cord'}}] });
+    if (!l.side) miss.push('side');
+  }
+  var q = Number(l.qty); if (!(q>=1) || q!==Math.floor(q)) err.push({ field:'qty', msg:'Quantity must be a whole number of 1 or more.' });
+  return { miss:miss, err:err, ok:(!miss.length && !err.length) };
+}
+function orderTotals(){
+  var t = { n:0, ok:0, net:0, retail:0, retailEx:0, pending:0, loading:0 };
+  ORDER.lines.forEach(function(l){ t.n++; var p = price(l);
+    if (p && p.loading) t.loading++;
+    else if (p && p.pending) { t.ok++; t.pending++; }
+    else if (p) { t.ok++; t.net += p.net*p.qty; t.retail += p.retail*p.qty; t.retailEx += p.retailEx*p.qty; } });
+  t.complete = t.n>0 && t.ok===t.n; return t;
+}
+function onPrice(){
+  if (state.view==='order') {
+    if (ORDER.stage==='edit') { renderLines(); renderSide(); renderFb(); }
+    else if (ORDER.stage==='offer') { renderOfferSide(); renderOfferPreview(); renderXamts(); }
+    else renderOrder();
+  }
+  if (PWAIT) { var t = orderTotals(); if (!t.loading) { PWAIT = false;
+    if (t.complete) addMsg('Every line is error-free. Your net total is <b>'+fm(t.net)+'</b> excl. VAT (retail '+fm(t.retail)+' incl. VAT).', 'a', null, [{ k:'review', label:'Review order' }]);
+    else addMsg('The lines are filled in, but one or more could not be priced. Open the line to see why.', 'a'); } }
+}
+function fetchPrice(l, key){
+  if (PBUSY[key]) return; PBUSY[key] = 1;
+  var a = fabArt(l), cfg = { model_code:l.model, fabric_id:a.fabric_id, width_cm:prodW(l), height_cm:num(l.h), quantity:1 };
+  setTimeout(function(){
+    if (priceKeyOf(l)!==key) { delete PBUSY[key]; onPrice(); return; }
+    apiCall('price', { market:MARKET.code, configuration:cfg }).then(function(r){
+      delete PBUSY[key];
+      if (r && r.breakdown && !r.error) PCACHE[key] = { base:r.breakdown.base, mod:r.breakdown.model_surcharge, bw:r.breakdown.width_used, bh:r.breakdown.height_used, ver:r.ruleset_version };
+      else {
+        var msg = (r && r.errors && r.errors[0] && r.errors[0].message) || (r && r.error && r.error.message) || 'The price service did not return a price.';
+        PCACHE[key] = { error:'Royal API: '+msg };
+        if (window.console) console.warn('Price deviation or refusal', key, r);
+      }
+      onPrice();
+    }).catch(function(){ delete PBUSY[key]; PCACHE[key] = { error:'Could not reach the price service. Change the line or reload to try again.' }; onPrice(); });
+  }, 120);
+}
+function price(l){
+  var v = validate(l); if (!v.ok) return null;
+  var qty = Number(l.qty)||1;
+  if (l.op==='motor') return { pending:'Motor models (AE10) are not priced in this test: the model surcharge for the motor version is not loaded.', qty:qty };
+  if (l.special && l.special!=='No') return { pending:'The surcharge for '+l.special+' is not loaded. Not priced in this test.', qty:qty };
+  var key = priceKeyOf(l), c = PCACHE[key];
+  if (!c) { fetchPrice(l, key); return { pending:'Fetching price from the Royal API …', loading:true, qty:qty }; }
+  if (c.error) return { pending:c.error, qty:qty };
+  var p = PROFILES[l.profile-1], base = c.base, mod = c.mod, prof = p.extra ? MARKET.profileSurcharge : 0;
+  var netBase = Math.round(base/(1+MARKET.vat)*(1-TERMS.product)), netMod = Math.round(mod/(1+MARKET.vat)*(1-TERMS.surcharge)), netProf = Math.round(prof/(1+MARKET.vat)*(1-TERMS.surcharge));
+  var retail = base+mod+prof, net = netBase+netMod+netProf;
+  return { W:prodW(l), H:num(l.h), bw:c.bw, bh:c.bh, base:base, mod:mod, prof:prof, retail:retail, retailEx:Math.round(retail/(1+MARKET.vat)), netBase:netBase, netMod:netMod, netProf:netProf, net:net, qty:qty };
+}
+
+var TODAY = new Date(Date.UTC(2026, 10, 24));
+var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov'];
+var CUR_MONTH = 10;
+var DEALER = { name:'Nordlys Interiør', contact:'Ida' };
+var CATEGORIES = [
+  { id:'roller',   name:'Roller blinds',   y26:[42,45,51,58,63,52,47,52,66,92,81], y25:[38,41,46,52,58,49,44,47,55,60,54] },
+  { id:'wood',     name:'Wood venetians',  y26:[22,24,27,31,35,38,33,30,28,26,19], y25:[25,26,29,33,37,40,36,31,30,29,23] },
+  { id:'dupli',    name:'Dupli & pleated', y26:[64,68,74,81,86,78,70,72,84,88,71], y25:[60,62,69,77,80,74,68,70,79,82,66] },
+  { id:'vertical', name:'Vertical blinds', y26:[14,13,15,16,17,15,12,13,16,24,22], y25:[15,14,16,17,17,16,13,13,15,17,16] }
+];
+var QUOTES = [
+  { id:'Q-2041', customer:'Hansen, Oslo',        lines:3,  amount:28450, status:'Sent',               tone:'neu',  note:'Sent 2 days ago' },
+  { id:'Q-2040', customer:'Berg Eiendom',        lines:12, amount:96800, status:'Viewed by customer', tone:'good', note:'Opened yesterday' },
+  { id:'Q-2037', customer:'Solheim, Bergen',     lines:2,  amount:8900,  status:'Expires in 3 days',  tone:'warn', note:'Valid until 27 Nov' },
+  { id:'Q-2033', customer:'Larsen Bad',          lines:5,  amount:41200, status:'Draft',              tone:'neu',  note:'Not sent yet' }
+];
+var STEPS = ['Ordered','In production','Shipped','Delivered'];
+var ORDERS = [
+  { id:'SO-1184', desc:'Roller blinds × 6',       amount:23700, step:1, eta:'2026-12-02' },
+  { id:'SO-1183', desc:'Dupli 25 mm, BB24 × 4',   amount:17600, step:2, eta:'2026-11-26' },
+  { id:'SO-1180', desc:'Wood venetians × 3',      amount:14900, step:1, eta:'2026-12-04' },
+  { id:'SO-1179', desc:'Vertical blinds × 2',     amount:6200,  step:0, eta:'2026-12-09' },
+  { id:'SO-1176', desc:'Pleated 20 mm, AO10 × 8', amount:21300, step:2, eta:'2026-11-25' }
+];
+var CAMPAIGNS = [
+  { id:'launch-roller', kind:'Launch', name:'Roller blinds launch', cat:'roller', dates:'1 Jul – 31 Dec', active:true, text:'Launch mail, print ads and lifestyle photos for the new roller blind collection.' },
+  { id:'local-vertical', kind:'Local campaign', name:'Vertical blinds', cat:'vertical', dates:'3 Nov – 15 Dec', active:true, text:'Local flyer, email template and ad set for your area.' },
+  { id:'winter-dupli', kind:'Available', name:'Winter Dupli push', cat:'dupli', dates:'1 Dec – 31 Jan', active:false, text:'Seasonal material for Dupli and pleated blinds. Activate to unlock the files.' }
+];
+// img = real file (thumb + large view). Items without img are placeholders until the real material is added.
+var MATERIALS = [
+  { camp:'launch-roller',  title:'Launch mail',            type:'PDF', size:'6.1 MB', img:'img/mail',      fit:'cover',   alt:'Launch mail for the new roller blind collection' },
+  { camp:'launch-roller',  title:'Print ad A4, portrait',  type:'JPG', size:'0.3 MB', img:'img/ad-a4',     fit:'contain', alt:'A4 portrait print ad, new roller blind collection' },
+  { camp:'launch-roller',  title:'Print ad A5, landscape', type:'JPG', size:'0.5 MB', img:'img/ad-a5',     fit:'contain', alt:'A5 landscape print ad, Enriched in every detail' },
+  { camp:'launch-roller',  title:'Photo B10.1',            type:'JPG', size:'1.0 MB', img:'img/photo-b10', fit:'cover',   alt:'Dark roller blind behind a leather lounge chair' },
+  { camp:'launch-roller',  title:'Photo C2.1',             type:'JPG', size:'1.0 MB', img:'img/photo-c2',  fit:'cover',   alt:'Textured roller blinds in a green living room' },
+  { camp:'launch-roller',  title:'Photo C3.3',             type:'JPG', size:'6.1 MB', img:'img/photo-c3',  fit:'cover',   alt:'Yellow roller blinds in a colourful living room' },
+  { camp:'local-vertical', title:'Local flyer A5',  type:'PDF',  size:'', art:'flyer' },
+  { camp:'local-vertical', title:'Email template',  type:'HTML', size:'', art:'mail' },
+  { camp:'local-vertical', title:'Facebook ad set', type:'ZIP',  size:'', art:'social' }
+];
+var EXAMPLES = [
+  { t:'1 · Two windows, one with a problem', p:'Order: living room 120 by 150, AO10, fabric 52502, 25 mm, white profile. Kitchen window frame size 60 by 120, BB24, fabric 52507, 32 mm, anthracite profile.', d:'Shows the pleat-size check, frame size vs production size, and the follow-up questions.' },
+  { t:'2 · Change the profile colour', p:'These go in white window frames, choose pure white profile for the kitchen.', d:'Edits an existing line in plain words.' },
+  { t:'3 · Three bedroom blinds', p:'Add 3 bedroom blinds, frame size 98.5 by 140, AO20, fabric 52505, 32 mm, brushed aluminium champagne.', d:'Frame size, price band and a profile surcharge.' },
+  { t:'4 · Test the limit', p:'Add a bathroom blind, BB24, frame size 30.2 by 100, fabric 52502, 25 mm, white profile.', d:'30.2 cm frame size becomes 29.9 cm, below the BB24 minimum.' }
+];
+var CHIPS = [ 'How much roller blinds did I buy?', 'Which orders arrive this week?', 'What is my total vs 2025?', 'Any quotes I should chase?', 'Which campaigns are active?', { label:'Start a test order', send:EXAMPLES[0].p }, { label:'Book a meeting with my rep', send:'Book a meeting with my customer rep' }, { label:'Schedule training', send:'I want to schedule training' } ];
+var FIELD_NAMES = { op:'operation', gripType:'operation type', side:'operation side', special:'special application', model:'model', fabric:'fabric', pleat:'pleat size', mtype:'measure type', profile:'profile colour', qty:'quantity', w:'width', h:'height' };
+ORDER.offer = OFFER_DEFAULT();
+var state = { period:'ytd', chatOpen:false, view:'dash', method:'ai', orderCount:0, changeProd:false };
+
+// ───────────── HELPERS ─────────────
+function $(id){ return document.getElementById(id); }
+function sum(a, to){ var s=0; for (var i=0;i<=to;i++) s+=a[i]; return s; }
+function money(n){ return fm(n); }
+function pct(a,b){ return b ? Math.round((a-b)/b*100) : 0; }
+function pctText(p){ return (p>0?'+':(p<0?'−':'')) + Math.abs(p) + ' %'; }
+function tone(p){ return p>0?'good':(p<0?'bad':'neu'); }
+function pill(text, t){ return '<span class="pill '+t+'">'+text+'</span>'; }
+function stats(c){
+  var ytd26=sum(c.y26,CUR_MONTH)*1000, ytd25=sum(c.y25,CUR_MONTH)*1000, m26=c.y26[CUR_MONTH]*1000, m25=c.y25[CUR_MONTH]*1000;
+  return { ytd26:ytd26, ytd25:ytd25, m26:m26, m25:m25, dY:pct(ytd26,ytd25), dM:pct(m26,m25) };
+}
+function totals(){
+  var t={ytd26:0,ytd25:0,m26:0,m25:0};
+  CATEGORIES.forEach(function(c){ var s=stats(c); t.ytd26+=s.ytd26; t.ytd25+=s.ytd25; t.m26+=s.m26; t.m25+=s.m25; });
+  t.dY=pct(t.ytd26,t.ytd25); t.dM=pct(t.m26,t.m25); return t;
+}
+function monthly(key){ var out=[]; for (var i=0;i<=CUR_MONTH;i++){ var s=0; CATEGORIES.forEach(function(c){ s+=c[key][i]; }); out.push(s*1000); } return out; }
+var WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function parse(iso){ var p=iso.split('-'); return new Date(Date.UTC(+p[0],+p[1]-1,+p[2])); }
+function daysFrom(iso){ return Math.round((parse(iso)-TODAY)/86400000); }
+function dayLabel(d){ return d===0?'Today':(d===1?'Tomorrow':'In '+d+' days'); }
+function toast(msg){ var t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast.h); toast.h=setTimeout(function(){ t.hidden=true; },2600); }
+function go(id){ var e=$(id); if(!e) return; var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches; e.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'}); }
+function catById(id){ return CATEGORIES.filter(function(c){return c.id===id;})[0]; }
+function showView(v){
+  state.view=v; $('view-dash').hidden=v!=='dash'; $('view-order').hidden=v!=='order'; $('view-reach').hidden=v!=='reach';
+  $('nav-dash').setAttribute('aria-current',v==='dash'?'page':'false'); $('nav-order').setAttribute('aria-current',v==='order'?'page':'false'); $('nav-reach').setAttribute('aria-current',v==='reach'?'page':'false');
+  if (v==='order') renderOrder();
+  if (v==='reach') renderReach();
+  window.scrollTo(0,0);
+}
+
+// ───────────── DASHBOARD RENDER ─────────────
+function renderHello(){
+  $('who-name').textContent=DEALER.name;
+  $('hello-h').textContent='Good afternoon, '+DEALER.contact;
+  $('hello-p').textContent=DEALER.name+' · '+MARKET.code+' · '+MARKET.currency;
+}
+function renderTrend(){
+  var a=monthly('y26'), b=monthly('y25'), W=640, H=170, L=34, R=14, T=10, B=24;
+  var max=Math.max.apply(null,a.concat(b)), ymax=Math.ceil(max/50000)*50000;
+  function x(i){ return L + i*(W-L-R)/(MONTHS.length-1); }
+  function y(v){ return T + (H-T-B)*(1-v/ymax); }
+  var s='<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
+  for (var g=0; g<=ymax; g+=50000){
+    s+='<line class="g" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(g)+'" y2="'+y(g)+'"/><text class="lab" x="'+(L-6)+'" y="'+(y(g)+4)+'" text-anchor="end">'+(g/1000)+'k</text>';
+  }
+  MONTHS.forEach(function(m,i){ s+='<text class="lab" x="'+x(i)+'" y="'+(H-6)+'" text-anchor="middle">'+m+'</text>'; });
+  function line(arr,cls){ return '<polyline class="'+cls+'" points="'+arr.map(function(v,i){return x(i)+','+y(v);}).join(' ')+'"/>'; }
+  s+=line(b,'l25')+line(a,'l26');
+  var last=a.length-1;
+  s+='<circle class="end" cx="'+x(last)+'" cy="'+y(a[last])+'" r="5"><title>'+MONTHS[last]+' 2026: '+money(a[last])+'</title></circle></svg>';
+  $('trend').innerHTML=s;
+  $('trend-note').textContent='Nov covers 1–24 Nov in both years';
+}
+function renderBuy(){
+  var t=totals(), ytd=state.period==='ytd';
+  $('p-ytd').setAttribute('aria-pressed',ytd); $('p-m').setAttribute('aria-pressed',!ytd);
+  var cur=ytd?t.ytd26:t.m26, prev=ytd?t.ytd25:t.m25, d=ytd?t.dY:t.dM;
+  $('buy-total').textContent=money(cur);
+  $('buy-delta').innerHTML=pill(pctText(d)+' vs 2025',tone(d));
+  $('buy-sub').textContent=(ytd?'Jan – 24 Nov 2026':'1 – 24 Nov 2026')+' · 2025: '+money(prev);
+  var max=0; CATEGORIES.forEach(function(c){ var s=stats(c); max=Math.max(max, ytd?s.ytd26:s.m26, ytd?s.ytd25:s.m25); });
+  $('cats').innerHTML=CATEGORIES.map(function(c){
+    var s=stats(c), v=ytd?s.ytd26:s.m26, p=ytd?s.ytd25:s.m25, d=ytd?s.dY:s.dM;
+    return '<div class="cat"><div class="nm">'+c.name+'</div>'+
+      '<div class="track" role="img" aria-label="'+c.name+': '+money(v)+', 2025: '+money(p)+'"><div class="bar" style="width:'+(v/max*100)+'%"></div><div class="tick" style="left:calc('+(p/max*100)+'% - 1px)"></div></div>'+
+      '<div class="val"><b>'+money(v)+'</b>'+pill(pctText(d),tone(d))+'</div></div>';
+  }).join('');
+}
+function renderDeliveries(){
+  var list=ORDERS.filter(function(o){return o.step<3;}).sort(function(a,b){return a.eta<b.eta?-1:1;});
+  $('deliveries').innerHTML=list.map(function(o){
+    var d=parse(o.eta), n=daysFrom(o.eta);
+    return '<div class="day"><div class="date"><b>'+d.getUTCDate()+'</b><span>'+MN[d.getUTCMonth()]+'</span></div><div style="min-width:0;flex:1"><div class="t">'+o.desc+'</div><div class="sub">'+o.id+' · '+WD[d.getUTCDay()]+'</div></div>'+pill(dayLabel(n), n<=1?'good':'neu')+'</div>';
+  }).join('');
+}
+function renderQuotes(){
+  var tot=0; QUOTES.forEach(function(q){ tot+=q.amount; });
+  $('q-sum').textContent=QUOTES.length+' open · '+money(tot);
+  $('quotes').innerHTML=QUOTES.map(function(q){
+    return '<div class="row"><div><div class="t">'+q.customer+'</div><div class="s">'+q.id+' · '+q.lines+' lines · '+q.note+'</div></div><div class="r"><span class="amt">'+money(q.amount)+'</span>'+pill(q.status,q.tone)+'</div></div>';
+  }).join('');
+}
+function renderOrders(){
+  var tot=0; ORDERS.forEach(function(o){ tot+=o.amount; });
+  $('o-sum').textContent=ORDERS.length+' open · '+money(tot);
+  $('orders').innerHTML=ORDERS.map(function(o){
+    var st='';
+    for (var i=0;i<STEPS.length;i++){
+      st+='<div class="step"><span class="dot '+(i<o.step?'done':(i===o.step?'now':''))+'"></span>'+(i<STEPS.length-1?'<span class="seg-l '+(i<o.step?'done':'')+'"></span>':'')+'</div>';
+    }
+    return '<div class="row"><div><div class="t">'+o.desc+'</div><div class="s">'+o.id+'</div></div><div class="r"><span class="amt">'+money(o.amount)+'</span>'+pill(STEPS[o.step],o.step>=2?'good':'neu')+'</div>'+
+      '<div class="steps" aria-hidden="true">'+st+'</div></div>';
+  }).join('');
+}
+function renderCampaigns(){
+  var n=CAMPAIGNS.filter(function(c){return c.active;}).length;
+  $('c-sum').textContent=n+' active';
+  $('campaigns').innerHTML=CAMPAIGNS.map(function(c,i){
+    var s=stats(catById(c.cat)), btn=c.active?'<button class="btn ghost small" data-mat="'+c.id+'">See material</button>':'<button class="btn small" data-act="'+i+'">Activate</button>';
+    return '<div class="camp"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="sub">'+c.kind+'</span>'+(c.active?pill('Active','good'):pill('Not activated','neu'))+'</div>'+
+      '<h3>'+c.name+'</h3><p class="sub">'+c.text+'</p>'+
+      '<div class="mini"><span>'+c.dates+'</span>'+(c.active?'<span>·</span><span>Category this month '+pctText(s.dM)+' vs 2025</span>':'')+'</div>'+btn+'</div>';
+  }).join('');
+}
+function artSvg(kind){
+  var P='var(--primary)', S='var(--ghost)', O='var(--ocre)', F='var(--surface)';
+  var inner={
+    social:'<rect x="30" y="22" width="48" height="48" rx="3" fill="'+P+'"/><rect x="82" y="38" width="48" height="48" rx="3" fill="'+F+'" stroke="'+S+'"/><rect x="88" y="44" width="36" height="22" fill="'+S+'"/><circle cx="54" cy="46" r="8" fill="'+F+'"/>',
+    flyer:'<rect x="48" y="12" width="64" height="96" rx="3" fill="'+F+'" stroke="'+S+'"/><rect x="48" y="12" width="64" height="26" fill="'+P+'"/><rect x="56" y="48" width="48" height="5" fill="'+S+'"/><rect x="56" y="58" width="40" height="5" fill="'+S+'"/><rect x="56" y="68" width="44" height="5" fill="'+S+'"/><rect x="56" y="88" width="20" height="8" fill="'+O+'"/>',
+    mail:'<rect x="26" y="26" width="108" height="68" rx="4" fill="'+F+'" stroke="'+S+'"/><polyline points="26,30 80,66 134,30" fill="none" stroke="'+P+'" stroke-width="3"/><rect x="104" y="72" width="20" height="8" fill="'+O+'"/>'
+  };
+  return '<svg viewBox="0 0 160 120" aria-hidden="true">'+(inner[kind]||'')+'</svg>';
+}
+function renderMaterials(){
+  var out='';
+  CAMPAIGNS.filter(function(c){return c.active;}).forEach(function(c){
+    var items=MATERIALS.filter(function(m){return m.camp===c.id;});
+    out+='<div id="mat-'+c.id+'"><div class="group-h" style="margin-bottom:12px">'+c.kind+': '+c.name+'</div><div class="mgrid">'+
+      items.map(function(m){
+        var real=!!m.img, idx=MATERIALS.indexOf(m);
+        var th=real?'<button type="button" class="thumb btn-t" data-view-mat="'+idx+'" aria-label="Preview '+m.title+'"><img class="'+(m.fit==='contain'?'contain':'')+'" src="'+m.img+'.jpg" alt="'+m.alt+'" loading="lazy"></button>':'<div class="thumb">'+artSvg(m.art)+'</div>';
+        var meta=real?m.type+' · '+m.size:m.type+' · '+pill('Placeholder','neu');
+        return '<div class="mat">'+th+'<div><div class="t">'+m.title+'</div><div class="s">'+meta+'</div></div><button class="btn ghost small" data-dl="'+m.title+'">Download</button></div>';
+      }).join('')+'</div></div>';
+  });
+  $('materials').innerHTML=out||'<p class="sub">Activate a campaign to unlock its material.</p>';
+}
+function renderDash(){ renderHello(); renderTrend(); renderBuy(); renderDeliveries(); renderQuotes(); renderOrders(); renderCampaigns(); renderMaterials(); }
+
+// ───────────── ORDER VIEW ─────────────
+function fabricLabel(f){ return f.id+' · '+f.label+' · '+f.colour+' · '+f.sizes.join(' / ')+' mm'; }
+function lineSummary(l){
+  var bits=[];
+  if (l.model) bits.push(modelCode(l)); if (l.pleat) bits.push(l.pleat+' mm');
+  if (l.fabric){ var f=fabricById(l.fabric); bits.push('fabric '+l.fabric+(f?' ('+f.label+')':'')); }
+  if (l.profile) bits.push(PROFILES[l.profile-1].name+' profile');
+  var w=num(l.w), h=num(l.h);
+  if (!isNaN(w) && !isNaN(h)) {
+    if (l.mtype==='frame') bits.push('frame size '+dec(w)+' × '+dec(h)+' → production '+dec(prodW(l))+' × '+dec(h)+' cm');
+    else if (l.mtype==='production') bits.push('production size '+dec(w)+' × '+dec(h)+' cm');
+    else bits.push(dec(w)+' × '+dec(h)+' cm (type not set)');
+  }
+  if (l.model){ if (l.op==='motor') bits.push('motor '+(l.motor||'')+(l.side?', '+l.side.toLowerCase()+' side':'')); else if (l.op==='grip') bits.push(l.special==='Sticking on the glass (A3)'?'sticking on the glass':'grip'+(l.gripType?', '+l.gripType.toLowerCase():'')); else bits.push('cord '+l.opLen+' cm, child safety '+String(l.child).toLowerCase()); }
+  bits.push('qty '+l.qty);
+  return bits.join(' · ');
+}
+function missingText(v){
+  var names={product:'product',model:'model',fabric:'fabric',pleat:'pleat width',mtype:'measure type',w:'width',h:'height',profile:'profile colour',gripType:'operation type',side:'operation side'};
+  return v.miss.map(function(k){return names[k];}).join(', ');
+}
+function renderOrder(){
+  $('ord-terms').innerHTML='<b>Your terms on this order</b> ('+TERMS.label+'): '+(TERMS.product*100).toFixed(1).replace('.',',')+' % off products, '+(TERMS.surcharge*100)+' % off model and profile surcharges. Retail prices include '+MARKET.vatLabel+' VAT. Your net price is excl. VAT, in '+MARKET.currency+'. <span class="pill neu">Rules and prices: Royal API '+esc(API.version||'not loaded')+'</span>';
+  var st=ORDER.stage, rev = st==='review'||st==='approved1'||st==='done';
+  $('ord-edit').hidden=st!=='edit'; $('ord-offer').hidden=st!=='offer'; $('ord-review').hidden=!rev;
+  if (st==='offer') { renderOfferEditor(); return; }
+  if (rev) { renderReview(); return; }
+  $('m-ai').setAttribute('aria-pressed',state.method==='ai'); $('m-line').setAttribute('aria-pressed',state.method==='line');
+  renderMethod(); renderLines(); renderSide();
+}
+function renderMethod(){
+  var el=$('ord-method');
+  if (state.method==='ai'){
+    el.innerHTML='<div class="stack" style="gap:12px"><p class="sub">Describe the order in your own words. Your assistant fills in the lines, asks for what is missing and checks every rule. Try an example:</p><div class="exs">'+
+      EXAMPLES.map(function(e,i){ return '<button class="ex" data-ex="'+i+'"><b>'+e.t+'</b><span>“'+esc(e.p)+'”</span><span>'+e.d+'</span></button>'; }).join('')+
+      '</div><p class="sub">The demo assistant takes Dupli orders for AO10, AO20 and BB24. Everything else is available line by line.</p><div><button class="btn" id="open-chat">Open assistant</button></div></div>';
+    return;
+  }
+  var l=ORDER.sel?lineById(ORDER.sel):null;
+  if (!l){ el.innerHTML='<p class="sub">Select a line below to edit it, or press “Add line” to start a new one.</p>'; return; }
+  el.innerHTML=editorHtml(l);
+  renderFb();
+}
+function seg(k,vals,cur,label){ return '<div class="seg" role="group" aria-label="'+label+'">'+vals.map(function(v){ return '<button data-k="'+k+'" data-v="'+esc(v)+'" aria-pressed="'+(cur===v)+'">'+esc(v)+'</button>'; }).join('')+'</div>'; }
+function sel(k,id,label,vals,cur,ph,bad){ return '<div class="field'+(bad?' bad':'')+'"><label for="'+id+'">'+label+'</label><select id="'+id+'" data-f="'+k+'"><option value="">'+ph+'</option>'+vals.map(function(v){ return '<option value="'+esc(v)+'"'+(cur===v?' selected':'')+'>'+esc(v)+'</option>'; }).join('')+'</select></div>'; }
+function inp(k,id,label,val,mode,bad,max){ return '<div class="field'+(bad?' bad':'')+'"><label for="'+id+'">'+label+'</label><input id="'+id+'" data-f="'+k+'" inputmode="'+(mode||'text')+'" value="'+esc(val)+'"'+(max?' maxlength="'+max+'"':'')+'></div>'; }
+function notLoaded(id,label){ return '<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" disabled value="Value list not loaded yet"></div>'; }
+function secH(n,t,done,missing){ return '<div class="secH"><span class="secN '+(done?'ok':'')+'">'+(done?'✓':n)+'</span><b>'+t+'</b>'+(done?'':(missing?'<span class="pill warn">'+missing+' needed</span>':''))+'</div>'; }
+function editorHtml(l){
+  var v=validate(l), has=function(k){ return v.miss.indexOf(k)>=0; }, bad=function(f){ return v.err.some(function(e){return e.field===f;}); };
+  var prodDone=!!l.product && PRODUCTS.filter(function(p){return p.id===l.product;})[0].live;
+  var h='<div class="stack" style="gap:22px">';
+  /* step 1 */
+  h+='<div class="stepBox"><div class="secH"><span class="secT">Step 1</span><b>Product</b></div>';
+  if (prodDone && !state.changeProd){
+    h+='<div class="lrow" style="grid-template-columns:minmax(0,1fr) auto;align-items:center"><div><b>Dupli 25 / 32 mm</b><div class="s">Rectangular windows</div></div><button class="btn ghost small" data-chprod="1">Change</button></div>';
+  } else {
+    h+='<div class="lbl" style="margin-bottom:6px">Window type</div><div class="opts" style="margin-bottom:14px">'+WINDOW_TYPES.map(function(w){ return '<button class="opt" '+(w.live?'data-k="winType" data-v="'+w.id+'" aria-pressed="'+(l.winType===w.id)+'"':'disabled aria-pressed="false" style="opacity:.55;cursor:not-allowed"')+'><b>'+w.name+'</b>'+(w.live?'':'<span>Not in this test</span>')+'</button>'; }).join('')+'</div>';
+    h+='<div class="lbl" style="margin-bottom:6px">Product</div><div class="opts">'+PRODUCTS.map(function(p){ return '<button class="opt" '+(p.live?'data-prod="'+p.id+'" aria-pressed="'+(l.product===p.id)+'"':'disabled aria-pressed="false" style="opacity:.55;cursor:not-allowed"')+'><b>'+p.name+'</b><span>'+(p.live?p.note:'Not in this test')+'</span></button>'; }).join('')+'</div>';
+  }
+  h+='</div>';
+  if (!prodDone){ return h+'<p class="sub">Choose Dupli to continue. The other products use the same flow but are not part of this test.</p></div>'; }
+  /* progress */
+  var secs=[['Fabric',['fabric','pleat']],['Model',['model']],['Size',['mtype','w','h']],['Operation',['gripType','side']],['Finish',['profile']]];
+  h+='<div class="prog">'+secs.map(function(s){ var m=s[1].filter(has).length; return '<span class="pill '+(m?'warn':'good')+'">'+(m?'':'✓ ')+s[0]+(m?' · '+m+' needed':'')+'</span>'; }).join('')+'</div>';
+  h+='<div class="stepBox"><div class="secH"><span class="secT">Step 2</span><b>Configure</b></div><div class="stack" style="gap:26px">';
+  h+=inp('marking','e-mark','Room or marking (max 15 characters)',l.marking,'text',false,15);
+  /* A fabric */
+  var fabs=FABRICS.filter(function(f){ return !l.pleat || f.sizes.indexOf(l.pleat)>=0; });
+  var fcur=l.fabric?fabricById(l.fabric):null;
+  h+='<div class="stack" style="gap:12px">'+secH('A','Fabric',!has('fabric')&&!has('pleat')&&!bad('fabric')&&!bad('pleat'),v.miss.filter(function(k){return k==='fabric'||k==='pleat';}).length)+
+    '<div><div class="lbl" style="margin-bottom:6px">Pleat width</div>'+seg('pleat',['25 mm','32 mm'],l.pleat?l.pleat+' mm':'','Pleat width')+'</div>'+
+    '<div class="field'+(bad('fabric')||bad('pleat')?' bad':'')+'"><label for="e-fab">Design number</label><select id="e-fab" data-f="fabric"><option value="">Select fabric</option>'+FABRICS.map(function(f){ return '<option value="'+f.id+'"'+(l.fabric===f.id?' selected':'')+'>'+fabricLabel(f)+'</option>'; }).join('')+'</select></div>'+
+    (fcur?'<div class="sub">'+fcur.id+' · fabric group '+fcur.group+' · '+fcur.colour+' · '+fcur.material+' · available in '+fcur.sizes.join(' and ')+' mm</div>':'')+'</div>';
+  /* B model + operation */
+  var models=Object.keys(MODELS).map(function(k){ var m=MODELS[k]; return '<button class="opt" data-k="model" data-v="'+k+'" aria-pressed="'+(l.model===k)+'"><b>'+k+'</b><span>'+m.name+'</span><span>'+(m.surcharge?'Surcharge '+fm(m.surcharge):'No surcharge')+'</span><span>W '+m.minW+'–'+m.maxW+' · H '+m.minH+'–'+m.maxH+' cm</span></button>'; }).join('');
+  h+='<div class="stack" style="gap:12px">'+secH('B','Model and operation',!has('model'),has('model')?1:0)+'<div class="opts">'+models+'</div>';
+  if (l.model){
+    h+='<div><div class="lbl" style="margin-bottom:6px">Operation</div>'+(l.model==='AO10'?seg('op',['Cord (O)','Motor (E)'],l.op==='motor'?'Motor (E)':'Cord (O)','Operation'):'<div class="sub"><b>'+opLabel(l)+'</b>. '+(l.model==='BB24'?'Seen with BB24 only.':'Cord is the only operation seen with '+l.model+'.')+'</div>')+
+      '<div class="sub" style="margin-top:6px">Model code <b>'+modelCode(l)+'</b></div></div>';
+  }
+  h+='</div>';
+  /* C size */
+  var m=MODELS[l.model];
+  h+='<div class="stack" style="gap:12px">'+secH('C','Size',!has('mtype')&&!has('w')&&!has('h')&&!bad('w')&&!bad('h'),v.miss.filter(function(k){return k==='mtype'||k==='w'||k==='h';}).length)+
+    '<div><div class="lbl" style="margin-bottom:6px">Measure type</div>'+seg('mtype',['Frame size','Production size'],l.mtype==='frame'?'Frame size':(l.mtype==='production'?'Production size':''),'Measure type')+
+    '<p class="sub" style="margin-top:6px">Frame size: 3 mm is deducted from the width, the height stays. Production size: made exactly as entered. Limits are checked on the production size.</p></div>'+
+    '<div class="frm">'+inp('w','e-w','Width (cm)',l.w,'decimal',bad('w'))+inp('h','e-h','Height (cm)',l.h,'decimal',bad('h'))+'</div>'+
+    limitHtml(l,m)+'</div>';
+  /* D operation details */
+  h+='<div class="stack" style="gap:12px">'+secH('D','Operation details',!has('gripType')&&!has('side'),v.miss.filter(function(k){return k==='gripType'||k==='side';}).length);
+  if (!l.model) h+='<div class="sub">Choose a model first.</div>';
+  else if (l.op==='motor'){
+    h+='<div class="frm">'+sel('motor','e-motor','Motorisation',MOTORISATIONS,l.motor,'Select')+'</div>';
+    var fl=MOTOR_FIELDS[l.motor];
+    if (!fl) h+='<div class="sub">The extra fields for '+esc(l.motor)+' have not been seen yet and are not loaded.</div>';
+    else {
+      h+='<div class="frm">'+(fl.indexOf('psu')>=0?sel('psu','e-psu','Power supply',['12V battery LI-ION White'],l.psu,'Select'):'')+
+        (fl.indexOf('phone')>=0?'<div class="field"><label>Smartphone control</label>'+seg('phone',['Yes','No'],l.phone,'Smartphone control')+'</div>':'')+
+        (fl.indexOf('remote')>=0?sel('remote','e-remote','Remote control',['15-channel black'],l.remote,'Select'):'')+
+        (fl.indexOf('ext')>=0?notLoaded('e-ext','Extended cable'):'')+(fl.indexOf('tsens')>=0?notLoaded('e-ts','Temperature sensor'):'')+(fl.indexOf('ssens')>=0?notLoaded('e-ss','Solar sensor'):'')+(fl.indexOf('wall')>=0?notLoaded('e-wall','Wall switch'):'')+'</div>';
+    }
+    h+='<div class="frm">'+inp('opLen','e-len','Operation length (cm)',l.opLen,'numeric')+'<div class="field'+(has('side')?' bad':'')+'"><label>Operation side</label>'+seg('side',['Left','Right'],l.side,'Operation side')+'</div></div>';
+  } else if (l.op==='grip'){
+    if (l.special==='Sticking on the glass (A3)') h+='<div class="sub">Operation: not applicable with sticking on the glass (A3).</div>';
+    else h+='<div class="frm">'+sel('gripMat','e-gm','Operating grip material',['Metal'],l.gripMat,'Select')+'<div class="field'+(has('gripType')?' bad':'')+'"><label>Operation type</label>'+seg('gripType',['None','Double handle'],l.gripType,'Operation type')+'</div></div>';
+  } else {
+    h+='<div class="frm">'+inp('opLen','e-len','Operation length (cm)',l.opLen,'numeric')+'<div class="field"><label>Child safety</label>'+seg('child',['Yes','No'],l.child,'Child safety')+'</div></div>';
+  }
+  if (l.note) h+='<div class="note">'+esc(l.note)+'</div>';
+  h+='</div>';
+  /* E mounting and special application */
+  h+='<div class="stack" style="gap:12px">'+secH('E','Mounting and special application',true,0);
+  if (l.model==='BB24') h+='<div class="frm">'+sel('special','e-sp','Special application',SPECIALS,l.special,'Select')+'</div>'+(l.special==='Sticking on the glass (A3)'?'<div class="sub">Sticking on the glass (A3): model code becomes BB24A3, Mounting is removed and Operation is not applicable.</div>':'');
+  if (l.special!=='Sticking on the glass (A3)') h+='<div class="frm">'+sel('mount','e-mt','Mounting',MOUNTINGS,l.mount,'Not selected')+notLoaded('e-mo','Mounting options')+'<div class="field"><label>Side option</label>'+seg('sideOpt',['Yes','No'],l.sideOpt,'Side option')+'</div><div class="field"><label>Mounting profile</label>'+seg('mprofile',['Yes','No'],l.mprofile,'Mounting profile')+'</div></div>';
+  h+='</div>';
+  /* F finish */
+  var sws=PROFILES.map(function(p){ return '<button class="sw" data-k="profile" data-v="'+p.n+'" aria-pressed="'+(l.profile===p.n)+'"><i style="background:'+p.hex+'"></i><b>'+p.n+' '+p.name+'</b>'+(p.extra?'<small>+ '+fm(MARKET.profileSurcharge)+'</small>':'<small>Standard</small>')+'</button>'; }).join('');
+  h+='<div class="stack" style="gap:12px">'+secH('F','Finish',!has('profile'),has('profile')?1:0)+'<div><div class="lbl" style="margin-bottom:6px">Profile colour</div><div class="sws">'+sws+'</div></div><div class="sub">Finish: Standard</div></div>';
+  /* G quantity, discount, remark */
+  h+='<div class="stack" style="gap:12px">'+secH('G','Quantity, discount and remark',!bad('qty'),0)+'<div class="frm">'+inp('qty','e-q','Quantity',l.qty,'numeric',bad('qty'))+inp('disc','e-disc','Discount requested (%)',l.disc,'decimal')+sel('discWhy','e-dw','Reason',DISC_REASONS,l.discWhy,'Select reason')+'</div>'+
+    '<div class="sub">A requested discount does not change the price here. It is sent to customer service for control, with the reason. Reasons shown are examples, to be confirmed.</div>'+
+    '<div class="field"><label for="e-rem">Remark to production (this line)</label><textarea id="e-rem" data-f="remark" rows="2">'+esc(l.remark)+'</textarea></div></div>';
+  h+='<div class="fb" id="ord-fb"></div></div></div></div>';
+  return h;
+}
+function renderFb(){
+  var l=lineById(ORDER.sel), el=$('ord-fb'); if(!l||!el) return;
+  var v=validate(l), p=price(l), h='';
+  if (v.err.length) h+='<div class="errbox">'+v.err.map(function(e,ei){ return '<div>▲ '+esc(e.msg)+'</div>'+(e.fixes?'<div class="fixes">'+e.fixes.map(function(fx,fi){ return '<button data-fix="'+ei+':'+fi+'">'+fx.label+'</button>'; }).join('')+'</div>':''); }).join('')+'</div>';
+  if (v.miss.length) h+='<div>'+pill('Still needed','warn')+' <span class="sub">'+missingText(v)+'</span></div>';
+  var W=prodW(l), H=num(l.h);
+  if (!isNaN(W) && !isNaN(H) && l.mtype) h+='<div class="sub">Production size <b>'+dec(W)+' × '+dec(H)+' cm</b>'+(l.mtype==='frame'?' (frame size minus 3 mm)':'')+(p&&!p.pending?'. Priced as '+p.bw+' × '+p.bh+' cm.':'')+'</div>';
+  if (p && p.pending) h+='<div class="note">'+esc(p.pending)+'</div>';
+  else if (p) h+='<div class="overflow"><table class="pt"><thead><tr><th>Item</th><th>Retail incl. VAT</th><th>Your net excl. VAT</th></tr></thead><tbody>'+
+    '<tr><td>Fabric price, '+fabricById(l.fabric).label+', '+p.bw+' × '+p.bh+'</td><td>'+fm(p.base)+'</td><td>'+fm(p.netBase)+'</td></tr>'+
+    '<tr><td>Model surcharge '+l.model+'</td><td>'+fm(p.mod)+'</td><td>'+fm(p.netMod)+'</td></tr>'+
+    '<tr><td>Profile surcharge</td><td>'+fm(p.prof)+'</td><td>'+fm(p.netProf)+'</td></tr>'+
+    '<tr class="tot"><td>Per blind</td><td>'+fm(p.retail)+'</td><td>'+fm(p.net)+'</td></tr></tbody></table></div>';
+  el.innerHTML=h||'<div class="sub">Fill in the fields. The price shows when the line is complete.</div>';
+}
+function renderLines(){
+  var t=orderTotals();
+  $('ord-count').textContent=t.n? t.ok+' of '+t.n+' ready':'No lines yet';
+  $('ord-lines').innerHTML=ORDER.lines.length? ORDER.lines.map(function(l,i){
+    var v=validate(l), p=price(l), sel=ORDER.sel===l.id;
+    var st=p?(p.loading?pill('Fetching price…','neu'):p.pending?pill('✓ Ready, price pending','neu'):pill('✓ Ready','good')):(v.err.length?pill('▲ Check','bad'):pill('Incomplete','warn'));
+    var right=p&&p.loading?'<span>Fetching price…</span>':p&&p.pending?'<span>Price not available in this test</span>':(p?'<b>'+fm(p.net*p.qty)+'</b><span>net'+(p.qty>1?' · '+p.qty+' × '+fm(p.net):'')+'</span><span>retail '+fm(p.retail*p.qty)+'</span>':'<span>Price when complete</span>');
+    return '<div class="lrow'+(sel&&state.method==='line'?' sel':'')+(v.err.length?' bad':'')+'"><div style="min-width:0"><div class="lh"><b>#'+(i+1)+' '+esc(l.marking)+'</b>'+st+'</div><div class="s">'+esc(lineSummary(l))+'</div>'+
+      (l.remark?'<div class="s">Remark: '+esc(l.remark)+'</div>':'')+(l.disc?'<div class="s">Discount requested: '+esc(l.disc)+' %'+(l.discWhy?' ('+esc(l.discWhy)+')':'')+' · goes to control</div>':'')+'</div>'+
+      '<div class="r">'+right+'</div>'+
+      (v.err.length?'<div class="e" style="grid-column:1/-1">'+esc(v.err[0].msg)+'</div>':(v.miss.length?'<div class="s" style="grid-column:1/-1">Still needed: '+missingText(v)+'</div>':''))+
+      '<div class="acts"><button class="btn ghost small" data-edit="'+l.id+'">Edit</button><button class="btn ghost small" data-del="'+l.id+'">Remove</button></div></div>';
+  }).join('') : '<p class="sub">Nothing here yet. Use the assistant or add a line.</p>';
+}
+function renderSide(){
+  var t=orderTotals(), margin=t.retailEx-t.net;
+  $('ord-side').innerHTML='<div class="card-h"><h2>Order total</h2></div>'+
+    '<div class="sum2"><div><span>Lines ready</span><b>'+t.ok+' of '+t.n+'</b></div>'+
+    '<div><span>Retail, incl. VAT</span><span>'+fm(t.retail)+'</span></div>'+
+    '<div><span>Retail, excl. VAT</span><span>'+fm(t.retailEx)+'</span></div>'+
+    '<div class="big2"><span>Your net</span><span>'+fm(t.net)+'</span></div>'+
+    '<div><span>Your margin</span><span>'+fm(margin)+'</span></div>'+(t.pending?'<div><span>Lines without price</span><span>'+t.pending+'</span></div>':'')+'</div>'+
+    '<div class="field"><label for="ord-info">Information (remark to production)</label><textarea id="ord-info" rows="3">'+esc(ORDER.info)+'</textarea></div>'+
+    '<button class="btn ghost" id="to-offer"'+(t.complete?'':' disabled')+'>Adjust and send offer to customer</button>'+
+    '<button class="btn" id="to-review"'+(t.complete?'':' disabled')+'>Review and approve order</button>'+
+    '<p class="sub">'+(t.complete?'Every line is error-free. Send an offer to your customer first, or go straight to approval.':'These unlock when every line is error-free.')+'</p>';
+}
+function renderReview(){
+  var t=orderTotals(), st=ORDER.stage, no=ORDER.no||'(assigned at first approval)';
+  var rows=ORDER.lines.map(function(l,i){ var p=price(l), pp=p.pending; var f=fabricById(l.fabric); var W0=prodW(l), H0=num(l.h);
+    return '<tr><td>'+(i+1)+'</td><td style="text-align:left">'+esc(l.marking)+'<br><span class="sub">'+modelCode(l)+' · '+l.pleat+' mm · '+PROFILES[l.profile-1].name+'</span><br><span class="sub">'+esc(lineSummary(l).split(' · ').slice(-2).join(' · '))+'</span>'+(l.remark?'<br><span class="sub">Information: '+esc(l.remark)+'</span>':'')+(l.disc?'<br><span class="sub">Discount requested '+esc(l.disc)+' % ('+esc(l.discWhy||'no reason')+') · for control</span>':'')+'</td><td style="text-align:left">'+l.fabric+'<br><span class="sub">'+f.label+'</span></td><td>'+(l.mtype==='frame'?'Frame '+dec(num(l.w))+' × '+dec(num(l.h))+'<br><span class="sub">Production '+dec(W0)+' × '+dec(H0)+'</span>':'Production '+dec(W0)+' × '+dec(H0))+'</td><td>'+p.qty+'</td><td>'+(pp?'Price pending':fm(p.net*p.qty))+'</td></tr>'; }).join('');
+  $('rev-doc').innerHTML='<div class="card-h"><h2>Order summary</h2><span class="sub">Order no. '+no+' · 24 Nov 2026</span></div>'+
+    '<div class="frm" style="font-size:14px"><div><div class="lbl">Customer</div>Example customer</div><div><div class="lbl">Seller</div>'+DEALER.name+' ('+DEALER.contact+')</div><div><div class="lbl">Checked by</div>'+DEALER.contact+'</div></div>'+
+    '<div class="overflow"><table class="pt" style="min-width:560px"><thead><tr><th>#</th><th style="text-align:left">Marking</th><th style="text-align:left">Fabric</th><th>Size (cm)</th><th>Qty</th><th>Net excl. VAT</th></tr></thead><tbody>'+rows+
+    '<tr class="tot"><td colspan="5" style="text-align:right">Total net excl. VAT</td><td>'+fm(t.net)+'</td></tr></tbody></table></div>'+
+    '<div class="field"><label for="rev-info">Information (remark to production)</label><textarea id="rev-info" rows="3"'+(st==='review'?'':' disabled')+'>'+esc(ORDER.info)+'</textarea></div>'+
+    '<p class="sub">Retail incl. VAT '+fm(t.retail)+'. Test order: this summary is for checking only.</p>';
+  var c=function(n,done){ return '<div class="c '+(done?'done':(n===cur?'now':''))+'">'+(done?'✓':n)+'</div>'; };
+  var cur = st==='review'?2 : (st==='approved1'?4 : 5);
+  var s1='<div class="stp">'+c(1,true)+'<div><b>1 Saved</b><br><span class="sub">All lines are error-free.</span></div></div>';
+  var s2='<div class="stp">'+c(2,st!=='review')+'<div><b>2 First approval</b><br><span class="sub">'+(st==='review'?'Creates the order summary. You can send it to the customer before step 4.':'Done. The summary is ready.')+'</span></div></div>';
+  var s3='<div class="stp">'+c(3,st==='done')+'<div><b>3 Check the summary</b><br><span class="sub">Sizes, marking and information. Last chance to change anything.</span></div></div>';
+  var s4='<div class="stp">'+c(4,st==='done')+'<div><b>4 Second approval: ORDER</b><br><span class="sub">In production this sends the order to I5. In this test nothing is sent.</span></div></div>';
+  var btns='';
+  if (st==='review') btns='<button class="btn" id="appr1">Approve (first approval)</button>';
+  if (st==='approved1') btns='<button class="btn" id="appr2">ORDER (test: not sent)</button>';
+  if (st==='done') btns='<div class="okbox">✓ Test order '+no+' approved. Nothing was sent to I5.</div><button class="btn" id="new-again">Start a new order</button>';
+  $('rev-steps').innerHTML='<div class="card-h"><h2>Approval</h2></div>'+s1+s2+s3+s4+btns+
+    (st==='done'?'':'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost small" id="reopen">Open for changes</button><button class="btn ghost small" id="cancel-ord">Cancel order</button></div>')+
+    (ORDER.offer.sent?'<div class="sub">Offer '+ORDER.offer.sent.no+' was sent to the customer by '+(ORDER.offer.sent.ch==='email'?'email':'SMS')+'.</div>':'<div class="sub">No offer was sent to the customer.</div>')+
+    '<button class="btn ghost small" id="dl-sum">Download summary (PDF)</button>';
+}
+function setField(l,k,v){
+  l.note='';
+  if (k==='pleat') l.pleat=parseInt(v,10);
+  else if (k==='profile') l.profile=+v;
+  else if (k==='mtype') l.mtype = (v==='Frame size'||v==='frame') ? 'frame' : 'production';
+  else if (k==='op') setOp(l, /^Motor/.test(v) ? 'motor' : 'cord');
+  else if (k==='model'){ if (l.op==='motor' && v!=='AO10') setOp(l,'cord'); l.model=v; }
+  else if (k==='motor'){ l.motor=v; l.psu=''; l.phone=''; l.remote=''; if (MOTOR_FIELDS[v]){ if (MOTOR_FIELDS[v].indexOf('psu')>=0) l.psu='12V battery LI-ION White'; l.phone='No'; l.remote='15-channel black'; } }
+  else l[k]=v;
+  normalize(l);
+}
+function touch(rerender){
+  renderLines(); renderSide();
+  if (rerender) renderMethod(); else renderFb();
+}
+function resetOrder(){ ORDER.offer=OFFER_DEFAULT(); ORDER.lines=[]; ORDER.nextId=1; ORDER.info=''; ORDER.stage='edit'; ORDER.sel=null; ORDER.no=null; ASK=null; }
+
+// ───────────── OFFER TO END CUSTOMER (optional, before approval) ─────────────
+function OFFER_DEFAULT(){ return { custName:'Example customer', email:'', mobile:'', logo:'', dealerPhone:'', dealerEmail:'', valid:30, over:{}, msg:'', extras:[], nextX:1, channel:'email', sent:null, no:null }; }
+var EXTRA_PRESETS = [
+  { k:'freight', label:'Freight', kind:'amount', sign:1 },
+  { k:'install', label:'Installation (montering)', kind:'amount', sign:1 },
+  { k:'disc', label:'Discount', kind:'pct_blinds', sign:-1 },
+  { k:'other', label:'Other line', kind:'amount', sign:1 }
+];
+var KIND_LABELS = { amount:'Amount', pct_blinds:'% of blinds', pct_sub:'% of total so far' };
+function pnum(v){ var x=parseFloat(String(v).replace(/\s/g,'').replace(',','.')); return isNaN(x)?NaN:x; }
+function offerCalc(){
+  var o=ORDER.offer, t=orderTotals(), rows=[], blinds=0, pend=0;
+  ORDER.lines.forEach(function(l){
+    var p=price(l); if (!p) return;
+    var ov=pnum(o.over[l.id]), unit = !isNaN(ov) ? ov : (p.pending ? NaN : p.retail);
+    var amount = isNaN(unit) ? NaN : Math.round(unit*p.qty);
+    if (isNaN(amount)) pend++; else blinds+=amount;
+    rows.push({ type:'line', line:l, qty:p.qty, unit:unit, amount:amount, suggested:p.pending?NaN:p.retail, edited:!isNaN(ov) });
+  });
+  var run=blinds, ex=[];
+  o.extras.forEach(function(x){
+    var v=pnum(x.price), q=pnum(x.qty), amt=NaN, label=x.desc||'Extra line';
+    if (x.kind==='amount'){ if(!isNaN(v)&&!isNaN(q)) amt=Math.round(v*q); }
+    else { var base = x.kind==='pct_blinds' ? blinds : run; if(!isNaN(v)) { amt=Math.round(base*v/100); label+=' ('+String(v).replace('.',',')+' %)'; } }
+    if (!isNaN(amt)) { amt=amt*(x.sign<0?-1:1); run+=amt; }
+    ex.push({ type:'extra', x:x, label:label, qty:x.kind==='amount'?x.qty:'', amount:amt });
+  });
+  var total=Math.round(run), vat=Math.round(total-total/(1+MARKET.vat));
+  return { rows:rows, extras:ex, blinds:blinds, pend:pend, total:total, vat:vat, margin:Math.round(total/(1+MARKET.vat)-t.net), netCost:t.net };
+}
+function offerValidUntil(){ var d=new Date(TODAY.getTime()+ (parseInt(ORDER.offer.valid,10)||30)*86400000); return d.getUTCDate()+' '+MN[d.getUTCMonth()]+' '+d.getUTCFullYear(); }
+function offerMsg(){ var o=ORDER.offer; return o.msg || ('Hello,\n\nThank you for your enquiry. Here is our offer for your new blinds. All prices include '+MARKET.vatLabel+' VAT.\n\nPlease get in touch if you would like to change anything.\n\nKind regards,\n'+DEALER.contact+', '+DEALER.name); }
+function renderOfferEditor(){
+  var o=ORDER.offer, c=offerCalc();
+  var lines=c.rows.map(function(r,i){ var l=r.line;
+    return '<div class="xrow2"><div style="min-width:0"><b>#'+(i+1)+' '+esc(l.marking)+'</b><div class="sub">'+esc(modelCode(l))+' · '+l.pleat+' mm · qty '+r.qty+'</div></div>'+
+      '<div class="field"><label for="ov-'+l.id+'">Customer price each, incl. VAT</label><input id="ov-'+l.id+'" data-ov="'+l.id+'" inputmode="decimal" value="'+esc(o.over[l.id]!=null?o.over[l.id]:'')+'" placeholder="'+(isNaN(r.suggested)?'Enter a price':fnum(r.suggested))+'"></div></div>'; }).join('');
+  var ex=o.extras.map(function(x,i){
+    var pct = x.kind!=='amount';
+    return '<div class="xcard"><div class="xrow"><div class="field"><label for="x-d-'+x.id+'">Description</label><input id="x-d-'+x.id+'" data-x="'+x.id+':desc" value="'+esc(x.desc)+'" maxlength="60"></div>'+
+      '<div class="field"><label for="x-k-'+x.id+'">Type</label><select id="x-k-'+x.id+'" data-xs="'+x.id+':kind">'+Object.keys(KIND_LABELS).map(function(k){ return '<option value="'+k+'"'+(x.kind===k?' selected':'')+'>'+KIND_LABELS[k]+'</option>'; }).join('')+'</select></div>'+
+      (pct? '' : '<div class="field"><label for="x-q-'+x.id+'">Qty</label><input id="x-q-'+x.id+'" data-x="'+x.id+':qty" inputmode="numeric" value="'+esc(x.qty)+'"></div>')+
+      '<div class="field"><label for="x-p-'+x.id+'">'+(pct?'Percent (%)':'Price each, incl. VAT')+'</label><input id="x-p-'+x.id+'" data-x="'+x.id+':price" inputmode="decimal" value="'+esc(x.price)+'"></div>'+
+      '<div class="field"><label>Effect</label><div class="seg" role="group" aria-label="Effect"><button data-sg="'+x.id+':1" aria-pressed="'+(x.sign>0)+'">Add</button><button data-sg="'+x.id+':-1" aria-pressed="'+(x.sign<0)+'">Deduct</button></div></div></div>'+
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="sub" id="xamt-'+x.id+'"></span><span style="flex:1"></span>'+
+      '<button class="btn ghost small" data-mv="'+x.id+':-1"'+(i===0?' disabled':'')+' aria-label="Move up">Up</button><button class="btn ghost small" data-mv="'+x.id+':1"'+(i===o.extras.length-1?' disabled':'')+' aria-label="Move down">Down</button><button class="btn ghost small" data-delx="'+x.id+'">Remove</button></div></div>'; }).join('');
+  $('off-ed').innerHTML='<div class="card-h"><h2>Adjust and send offer</h2><span class="pill neu">Optional</span></div>'+
+    '<p class="sub">Build exactly the offer you want to give your customer. Prices are end-customer prices incl. VAT. Your net prices and margin are never shown to the customer. You can skip this and go straight to review.</p>'+
+    '<div class="stack" style="gap:20px">'+
+    '<div class="stack" style="gap:10px"><b>Your company</b><div class="logoBox">'+(o.logo?'<img src="'+o.logo+'" alt="Your logo">':'<span class="sub">No logo yet</span>')+'</div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn ghost small filebtn" for="off-logo">'+(o.logo?'Replace logo':'Upload logo')+'</label><input id="off-logo" class="sr" type="file" accept="image/png,image/jpeg,image/svg+xml">'+(o.logo?'<button class="btn ghost small" id="off-rmlogo">Remove logo</button>':'')+'</div>'+
+      '<div class="frm"><div class="field"><label for="o-dp">Your phone</label><input id="o-dp" data-o="dealerPhone" value="'+esc(o.dealerPhone)+'" inputmode="tel"></div><div class="field"><label for="o-de">Your email</label><input id="o-de" data-o="dealerEmail" value="'+esc(o.dealerEmail)+'" inputmode="email"></div></div></div>'+
+    '<div class="stack" style="gap:10px"><b>Customer</b><div class="frm"><div class="field"><label for="o-cn">Name</label><input id="o-cn" data-o="custName" value="'+esc(o.custName)+'"></div><div class="field"><label for="o-em">Email</label><input id="o-em" data-o="email" inputmode="email" value="'+esc(o.email)+'"></div><div class="field"><label for="o-mb">Mobile</label><input id="o-mb" data-o="mobile" inputmode="tel" value="'+esc(o.mobile)+'"></div></div></div>'+
+    '<div class="stack" style="gap:10px"><b>Blinds</b><div class="sub">The suggested end-customer price is pre-filled. Type your own price to change it for this offer.</div>'+lines+'</div>'+
+    '<div class="stack" style="gap:10px"><b>Extra lines</b><div class="sub">Freight, installation, discount or anything else. Each line can be a fixed amount, a percent of the blinds, or a percent of the total so far, and can add or deduct. They are applied in the order shown.</div>'+(ex||'<div class="sub">No extra lines yet.</div>')+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">'+EXTRA_PRESETS.map(function(p){ return '<button class="btn ghost small" data-addx="'+p.k+'">+ '+p.label+'</button>'; }).join('')+'</div></div>'+
+    '<div class="frm"><div class="field"><label for="o-va">Valid for (days)</label><input id="o-va" data-o="valid" inputmode="numeric" value="'+esc(o.valid)+'"></div></div>'+
+    '<div class="field"><label for="o-ms">Message to the customer</label><textarea id="o-ms" data-o="msg" rows="6">'+esc(offerMsg())+'</textarea></div>'+
+    '<div class="privacy" id="off-margin"></div></div>';
+  renderOfferSide(); renderOfferPreview(); renderXamts();
+}
+function renderXamts(){ offerCalc().extras.forEach(function(e){ var el=$('xamt-'+e.x.id); if (el) el.textContent = isNaN(e.amount) ? 'Enter a value' : 'Amount on the offer: '+(e.amount<0?'−':'')+fm(Math.abs(e.amount)); }); }
+function renderOfferSide(){
+  var c=offerCalc(), o=ORDER.offer, m=$('off-margin'); if (m) m.innerHTML='<b>Only you see this</b><div class="sum2" style="margin-top:6px"><div><span>Your net cost</span><span>'+fm(c.netCost)+'</span></div><div><span>Offer total excl. VAT</span><span>'+fm(Math.round(c.total/(1+MARKET.vat)))+'</span></div><div><span>Your margin before own costs</span><span>'+fm(c.margin)+'</span></div></div>';
+  var ch=o.channel, sent=o.sent;
+  var dest = ch==='email' ? (o.email||'(no email yet)') : (o.mobile||'(no mobile yet)');
+  var ok = ch==='email' ? /\S+@\S+\.\S+/.test(o.email) : /\d{6,}/.test(String(o.mobile).replace(/\D/g,''));
+  $('off-send').innerHTML='<div class="card-h"><h2>Send</h2></div>'+
+    '<div class="seg" role="group" aria-label="Send by"><button data-ch="email" aria-pressed="'+(ch==='email')+'">Email</button><button data-ch="sms" aria-pressed="'+(ch==='sms')+'">SMS</button></div>'+
+    '<div class="sub">To <b>'+esc(dest)+'</b></div>'+
+    (ch==='sms'?'<div class="smsBox">'+esc(smsText())+'</div><div class="sub">'+smsText().length+' characters</div>':'<div class="sub">Subject: <b>'+esc(emailSubject())+'</b>. The offer is attached as a PDF.</div>')+
+    (sent?'<div class="okbox">✓ Offer '+sent.no+' sent by '+(sent.ch==='email'?'email':'SMS')+' to '+esc(sent.to)+'. Demo: nothing was actually sent.</div>':'')+
+    '<button class="btn" id="off-do"'+(ok?'':' disabled')+'>'+(sent?'Send again':'Send offer by '+(ch==='email'?'email':'SMS'))+'</button>'+
+    (ok?'':'<div class="sub">Add '+(ch==='email'?'a valid email address':'a mobile number')+' to send.</div>')+
+    '<hr class="hr"><button class="btn'+(sent?'':' ghost')+'" id="off-cont">Continue to review and approval</button>'+
+    '<button class="btn ghost small" id="off-back">Back to order lines</button>';
+}
+function emailSubject(){ return 'Offer from '+DEALER.name; }
+function smsText(){ var c=offerCalc(); return 'Hello '+ORDER.offer.custName.split(' ')[0]+', here is your offer from '+DEALER.name+': '+fm(c.total)+' incl. VAT, valid until '+offerValidUntil()+'. View it: https://example.invalid/offer/'+(ORDER.offer.no||'Q-new')+' (demo link)'; }
+function renderOfferPreview(){
+  var o=ORDER.offer, c=offerCalc();
+  var rows=c.rows.map(function(r){ var l=r.line, f=fabricById(l.fabric);
+    return '<tr><td style="text-align:left">'+esc(l.marking)+'<br><span class="sub">'+modelCode(l)+' · '+l.pleat+' mm · '+(f?f.id+', '+f.colour.toLowerCase():'')+' · '+PROFILES[l.profile-1].name.toLowerCase()+' profile</span></td><td>'+dec(prodW(l))+' × '+dec(num(l.h))+'</td><td>'+r.qty+'</td><td>'+(isNaN(r.amount)?'On request':fm(r.amount))+'</td></tr>'; }).join('');
+  var exr=c.extras.filter(function(e){ return e.x.desc || !isNaN(e.amount); }).map(function(e){ return '<tr><td style="text-align:left">'+esc(e.label)+'</td><td></td><td>'+esc(e.qty)+'</td><td>'+(isNaN(e.amount)?'':(e.amount<0?'−':'')+fm(Math.abs(e.amount)))+'</td></tr>'; }).join('');
+  $('off-prev').innerHTML='<div class="paper">'+
+    '<div class="ph"><div>'+(o.logo?'<img class="plogo" src="'+o.logo+'" alt="'+esc(DEALER.name)+' logo">':'<div class="pname">'+esc(DEALER.name)+'</div>')+'<div class="sub">'+esc(DEALER.contact)+(o.dealerPhone?' · '+esc(o.dealerPhone):'')+(o.dealerEmail?' · '+esc(o.dealerEmail):'')+'</div></div>'+
+    '<div class="sub" style="text-align:right">Offer '+(o.no||'(number assigned when sent)')+'<br>24 Nov 2026<br>Valid until '+offerValidUntil()+'</div></div>'+
+    '<div><div class="lbl">For</div><b>'+esc(o.custName||'Customer')+'</b></div>'+
+    '<div style="white-space:pre-line;font-size:14px">'+esc(offerMsg())+'</div>'+
+    '<div class="overflow"><table class="pt" style="min-width:420px"><thead><tr><th>Item</th><th>Size (cm)</th><th>Qty</th><th>Price incl. VAT</th></tr></thead><tbody>'+rows+exr+
+    '<tr class="tot"><td colspan="3" style="text-align:right">Total incl. VAT</td><td>'+fm(c.total)+'</td></tr>'+
+    '<tr><td colspan="3" style="text-align:right" class="sub">of which VAT '+MARKET.vatLabel+'</td><td class="sub">'+fm(c.vat)+'</td></tr></tbody></table></div>'+
+    (c.pend?'<div class="sub">'+c.pend+' line'+(c.pend>1?'s':'')+' priced on request.</div>':'')+
+    '<div class="sub">All prices in '+MARKET.currency+' and include '+MARKET.vatLabel+' VAT. Sizes are production sizes.</div></div>';
+}
+function showOffer(){ ORDER.stage='offer'; renderOrder(); window.scrollTo(0,0); }
+
+// ───────────── REACH OUT TO B&C ─────────────
+var REACH_KINDS = [
+  { id:'meeting',  name:'Book a meeting with my customer rep', note:'Phone, video call or a visit' },
+  { id:'training', name:'Schedule training',                   note:'In person or online' },
+  { id:'support',  name:'Other support case',                  note:'Orders, deliveries, quality, invoices or the portal' }
+];
+var REP = { name:'Example rep', role:'Customer representative', phone:'+47 000 00 000', email:'rep@example.com' };   // example data
+var TIME_SLOTS = ['09:00','10:30','13:00','15:00'];                                                                  // example availability
+var MEETING_TOPICS = ['Orders and prices','New collection','Campaign','Follow-up on a complaint','Other'];
+var TRAINING_TOPICS = ['Ordering Dupli and pleated in this portal','Prices, offers and discounts','Roller blinds range','Measuring and installation','Other'];
+var SUPPORT_CATS = ['Order question','Delivery','Quality or complaint','Invoice','The dealer portal','Other'];
+var REQUESTS = [ { id:'R-1001', kind:'training', title:'Training, online: Prices, offers and discounts', when:'Wed 2 Dec, 10:00', status:'Confirmed', tone:'good' } ];
+var REACH = { kind:null, f:{}, done:null };
+function reachDays(){ var out=[], d=new Date(TODAY.getTime()); while(out.length<5){ d=new Date(d.getTime()+86400000); var g=d.getUTCDay(); if(g!==0&&g!==6) out.push(WD[g]+' '+d.getUTCDate()+' '+MN[d.getUTCMonth()]); } return out; }
+function rseg(field, vals, cur){ return '<div class="seg" role="group" aria-label="'+field+'">'+vals.map(function(v){ return '<button type="button" data-rf="'+field+'" data-rv="'+esc(v)+'" aria-pressed="'+(cur===v)+'">'+esc(v)+'</button>'; }).join('')+'</div>'; }
+function rsel(field,id,label,vals,cur,ph){ return '<div class="field"><label for="'+id+'">'+label+'</label><select id="'+id+'" data-ri="'+field+'"><option value="">'+ph+'</option>'+vals.map(function(v){ return '<option value="'+esc(v)+'"'+(cur===v?' selected':'')+'>'+esc(v)+'</option>'; }).join('')+'</select></div>'; }
+function rfield(lbl,inner){ return '<div class="field"><label>'+lbl+'</label>'+inner+'</div>'; }
+function reachReady(){
+  var f=REACH.f, k=REACH.kind;
+  if (k==='meeting') return !!(f.mtype&&f.day&&f.time&&f.topic);
+  if (k==='training') return !!(f.format&&(f.format==='Online'||f.loc)&&f.topic&&f.day&&parseInt(f.people,10)>=1);
+  if (k==='support') return !!(f.cat&&f.priority&&f.desc&&String(f.desc).trim().length>=10&&f.contact);
+  return false;
+}
+function renderReach(){
+  $('reach-opts').innerHTML=REACH_KINDS.map(function(k){ return '<button class="opt" data-rk="'+k.id+'" aria-pressed="'+(REACH.kind===k.id)+'"><b>'+k.name+'</b><span>'+k.note+'</span></button>'; }).join('');
+  $('reach-rep').innerHTML='<div class="card-h"><h2>Your customer rep</h2></div><div><b>'+REP.name+'</b><div class="sub">'+REP.role+'</div></div><div class="sub">'+REP.phone+'<br>'+REP.email+'</div><p class="sub">Example contact details.</p>';
+  $('reach-list').innerHTML='<div class="card-h"><h2>My requests</h2><span class="sub">'+REQUESTS.length+'</span></div><div class="list">'+REQUESTS.map(function(r){ return '<div class="row"><div><div class="t">'+esc(r.title)+'</div><div class="s">'+r.id+(r.when?' · '+esc(r.when):'')+'</div></div><div class="r">'+pill(r.status,r.tone)+'</div></div>'; }).join('')+'</div>';
+  renderReachForm();
+}
+function renderReachForm(){
+  var el=$('reach-form'), k=REACH.kind, f=REACH.f;
+  if (REACH.done){ var d=REACH.done; el.hidden=false; el.innerHTML='<div class="okbox">✓ Request '+d.id+' received. Demo: nothing was actually sent.</div><div><b>'+esc(d.title)+'</b>'+(d.when?'<div class="sub">'+esc(d.when)+'</div>':'')+'</div><div class="sub">'+esc(d.next)+'</div><div><button class="btn" id="reach-again">Make another request</button></div>'; return; }
+  if (!k){ el.hidden=true; return; }
+  el.hidden=false;
+  var days=reachDays(), h='<div class="card-h"><h2>'+REACH_KINDS.filter(function(x){return x.id===k;})[0].name+'</h2></div><div class="stack" style="gap:16px">';
+  if (k==='meeting'){
+    h+=rfield('How would you like to meet?',rseg('mtype',['Phone','Video call','Visit at my shop'],f.mtype))+
+      rfield('Day',rseg('day',days,f.day))+rfield('Time',rseg('time',TIME_SLOTS,f.time))+'<div class="sub">Times shown are example availability for '+REP.name+'. B&amp;C confirms by email.</div>'+
+      rsel('topic','r-topic','Topic',MEETING_TOPICS,f.topic,'Select topic')+
+      '<div class="field"><label for="r-notes">Anything we should prepare? (optional)</label><textarea id="r-notes" data-ri="notes" rows="3">'+esc(f.notes||'')+'</textarea></div>';
+  } else if (k==='training'){
+    h+=rfield('Format',rseg('format',['Online','In person'],f.format))+
+      (f.format==='In person'?rfield('Where',rseg('loc',['At my shop','At B&C'],f.loc)):'')+
+      rsel('topic','r-topic','Topic',TRAINING_TOPICS,f.topic,'Select topic')+
+      '<div class="frm">'+rsel('day','r-day','Preferred day',days,f.day,'Select day')+rsel('day2','r-day2','Second choice (optional)',days,f.day2,'None')+
+      '<div class="field"><label for="r-people">Number of participants</label><input id="r-people" data-ri="people" inputmode="numeric" value="'+esc(f.people||'')+'"></div>'+rsel('lang','r-lang','Language',['English','Norwegian'],f.lang,'Select language')+'</div>'+
+      '<div class="field"><label for="r-notes">Notes (optional)</label><textarea id="r-notes" data-ri="notes" rows="3">'+esc(f.notes||'')+'</textarea></div>';
+  } else {
+    h+='<div class="frm">'+rsel('cat','r-cat','Category',SUPPORT_CATS,f.cat,'Select category')+
+      rsel('order','r-order','Related order (optional)',ORDERS.map(function(o){ return o.id+' · '+o.desc; }),f.order,'None')+'</div>'+
+      rfield('Priority',rseg('priority',['Normal','Urgent'],f.priority))+
+      '<div class="field"><label for="r-desc">What happened? (at least 10 characters)</label><textarea id="r-desc" data-ri="desc" rows="5">'+esc(f.desc||'')+'</textarea></div>'+
+      '<div class="field"><label for="r-file">Attach a photo or file (optional)</label><input id="r-file" type="file" data-ri="file"></div>'+
+      rfield('How should we reach you?',rseg('contact',['Email','Phone'],f.contact));
+  }
+  h+='<div><button class="btn" id="reach-send"'+(reachReady()?'':' disabled')+'>'+(k==='meeting'?'Request meeting':(k==='training'?'Request training':'Open support case'))+'</button></div></div>';
+  el.innerHTML=h;
+}
+function openReach(kind){ showView('reach'); if (kind && kind!=='menu'){ REACH.kind=kind; REACH.f={}; REACH.done=null; } renderReach(); }
+function submitReach(){
+  var k=REACH.kind, f=REACH.f, id='R-'+(1001+REQUESTS.length), r;
+  if (k==='meeting'){ r={ id:id, kind:k, title:'Meeting with '+REP.name+', '+f.mtype.toLowerCase()+': '+f.topic, when:f.day+', '+f.time, status:'Requested', tone:'neu', next:'B&C confirms the time by email.' }; }
+  else if (k==='training'){ r={ id:id, kind:k, title:'Training, '+f.format.toLowerCase()+(f.loc?' ('+f.loc.toLowerCase()+')':'')+': '+f.topic, when:f.day+(f.day2?' or '+f.day2:''), status:'Requested', tone:'neu', next:'B&C proposes a time and sends an invitation.' }; }
+  else { r={ id:id, kind:k, title:f.cat+(f.priority==='Urgent'?' (urgent)':'')+': '+String(f.desc).trim().slice(0,60), when:'', status:'Received', tone:'neu', next:'Customer service replies by '+f.contact.toLowerCase()+'.' }; }
+  REQUESTS.unshift(r); REACH.done=r; renderReach(); toast('Request '+id+' received (demo).');
+}
+
+// ───────────── ASSISTANT (rule-based demo, answers from the tables above) ─────────────
+function addMsg(html, who, goId, acts){
+  var m=document.createElement('div'); m.className='m '+who; m.innerHTML=html;
+  (acts||[]).forEach(function(a){ var b=document.createElement('button'); b.className='go'; b.textContent=a.label; b.setAttribute('data-act-'+a.k, a.v||'1'); m.appendChild(b); });
+  if (goId){ var b2=document.createElement('button'); b2.className='go'; b2.textContent='Show me'; b2.setAttribute('data-goto',goId); m.appendChild(b2); }
+  $('msgs').appendChild(m); $('msgs').scrollTop=$('msgs').scrollHeight; return m;
+}
+function addUser(text){ var m=document.createElement('div'); m.className='m u'; m.textContent=text; $('msgs').appendChild(m); $('msgs').scrollTop=$('msgs').scrollHeight; }
+function setChips(list){
+  $('chips').innerHTML=list.map(function(c){ var o=typeof c==='string'?{label:c,send:c}:c; return '<button type="button" data-send="'+esc(o.send)+'">'+esc(o.label)+'</button>'; }).join('');
+}
+function catLine(c){ var s=stats(c); return '<b>'+c.name+'</b>: '+money(s.ytd26)+' year to date ('+pctText(s.dY)+' vs 2025). This month so far: '+money(s.m26)+' ('+pctText(s.dM)+').'; }
+function valueText(l,k){
+  if (k==='profile') return PROFILES[l.profile-1].name;
+  if (k==='mtype') return l.mtype==='frame'?'frame size':'production size';
+  if (k==='pleat') return l.pleat+' mm';
+  if (k==='op') return l.op==='motor'?'motor (AE10)':'cord';
+  if (k==='w') return dec(num(l.w))+' cm';
+  if (k==='h') return dec(num(l.h))+' cm';
+  return String(l[k]);
+}
+function questionFor(g){
+  var l=g.line, nm='<b>'+esc(l.marking)+'</b>';
+  if (g.field==='mtype') return { t:'Is '+nm+' ('+dec(num(l.w))+' × '+dec(num(l.h))+' cm) a <b>frame size</b> or a <b>production size</b>? Frame size: I deduct 3 mm from the width. Production size: made exactly as given.', chips:['Frame size','Production size'] };
+  if (g.field==='pleat') return { t:'Which pleat size for '+nm+'?', chips:['25 mm','32 mm'] };
+  if (g.field==='model') return { t:'Which model for '+nm+'?', chips:Object.keys(MODELS).map(function(k){ return {label:k+' · '+MODELS[k].name, send:k}; }) };
+  if (g.field==='fabric') return { t:'Which fabric for '+nm+'? Pick one below, or type a design number.', chips:fabricChips(l) };
+  if (g.field==='profile') return { t:'Which profile colour for '+nm+'?', chips:PROFILES.map(function(p){ return {label:p.name+(p.extra?' (+'+fm(MARKET.profileSurcharge)+')':''), send:p.name}; }) };
+  if (g.field==='gripType') return { t:'Operation type for the grip on '+nm+': none, or a double handle?', chips:['None','Double handle'] };
+  if (g.field==='side') return { t:'Which operation side for the motor on '+nm+'?', chips:['Left','Right'] };
+  if (g.field==='w') return { t:'What are the width and height of '+nm+' in cm?', chips:[] };
+  if (g.field==='fix') return { t:'<span class="bad">▲ '+esc(g.err.msg)+'</span> What would you like to do?', chips:g.err.fixes.map(function(f){ return f.label; }) };
+  return { t:'<span class="bad">▲ '+esc(g.err.msg)+'</span> What should I change on '+nm+'?', chips:[] };
+}
+function orderIntent(q){
+  var s=q.toLowerCase();
+  if (/another fabric|different fabric|other fabric|which fabrics/.test(s) && ORDER.lines.length){
+    var l=(ASK&&lineById(ASK.lineId))||ORDER.lines[ORDER.lines.length-1];
+    var av=FABRICS.filter(function(f){ return !l.pleat || f.sizes.indexOf(l.pleat)>=0; });
+    ASK={ lineId:l.id, field:'fabric' };
+    return { t:'For <b>'+esc(l.marking)+'</b>'+(l.pleat?' in '+l.pleat+' mm':'')+' can use '+av.length+' fabrics, for example: '+av.slice(0,8).map(function(f){ return '<b>'+f.id+'</b> ('+f.label+')'; }).join(', ')+'. Pick one below, or type a design number.', chips:fabricChips(l), view:true };
+  }
+  var dash=/how much|bought|quote|campaign|material|deliver|arrive|compare|total vs|2025|chase/.test(s);
+  var attrs=Object.keys(extract(q, ASK?ASK.field:null));
+  var hasDim=DIM_RE.test(s) || (!dash && /\b(order|need|want|add|new)\b/.test(s) && /\b(ao10|ao20|bb24|blinds?|dupli\w*|pleated|windows?)\b/.test(s));
+  var edit=ORDER.lines.length>0 && !dash && (attrs.length>0 || /\b(remove|delete)\b/.test(s));
+  if (!hasDim && !edit) return null;
+  var before=ORDER.lines.length, res=applyText(q);
+  if (!res.matched) return { t:'I could not tell which line that applies to. Say for example “change line 2 to 25 mm” or “make the kitchen 70 by 120”.', chips:[], view:true };
+  var parts=[];
+  if (res.created.length) parts.push('I added '+res.created.length+' line'+(res.created.length>1?'s':'')+':<ul>'+res.created.map(function(l){ return '<li><b>#'+lineNo(l)+' '+esc(l.marking)+'</b>: '+esc(lineSummary(l))+'</li>'; }).join('')+'</ul>');
+  if (res.edited.length){
+    var done=res.edited.filter(function(e){ return e.changed.length; });
+    if (done.length) parts.push('Updated:<ul>'+done.map(function(e){ return '<li><b>'+esc(e.line.marking)+'</b>: '+e.changed.map(function(k){ return FIELD_NAMES[k]+' → '+esc(valueText(e.line,k)); }).join(', ')+'</li>'; }).join('')+'</ul>');
+    else parts.push('That was already set, so nothing changed.');
+  }
+  if (res.removed.length) parts.push('Removed '+res.removed.map(function(n){ return '<b>'+esc(n)+'</b>'; }).join(', ')+'.');
+  var g=firstGap(), chips=[], act=null;
+  var errs=[]; ORDER.lines.forEach(function(l){ validate(l).err.forEach(function(e){ errs.push('<span class="bad">▲ #'+lineNo(l)+' '+esc(l.marking)+': '+esc(e.msg)+'</span>'); }); });
+  if (errs.length && !(g && g.field==='fix')) parts.push(errs.join('<br>'));
+  if (g){
+    ASK={ lineId:g.line.id, field:g.field };
+    var qn=questionFor(g); parts.push(qn.t); chips=qn.chips;
+  } else {
+    ASK=null; var t=orderTotals();
+    if (t.complete){ parts.push('Every line is error-free. Your net total is <b>'+fm(t.net)+'</b> excl. VAT (retail '+fm(t.retail)+' incl. VAT).'); act=[{k:'review',label:'Review order'}]; }
+    else if (t.loading){ parts.push('Checking the prices with the Royal API …'); PWAIT=true; }
+    else if (!ORDER.lines.length) parts.push('The order is empty now.');
+  }
+  return { t:parts.join('<br><br>'), chips:chips, view:true, acts:act };
+}
+function answer(q){
+  var s=q.toLowerCase(), oi=orderIntent(q);
+  if (oi) return oi;
+  var rk = /meeting|customer rep|talk to (my |a )?rep/.test(s) ? 'meeting' : (/training|onboarding/.test(s) ? 'training' : (/support case|open a case|complaint|raise a (case|ticket)|something is wrong|reach out|contact b&c/.test(s) ? 'support' : null));
+  if (rk){ var tx={ meeting:'I can set up a meeting with your customer rep. Pick how, when and what it is about.', training:'Training can be online or in person. Choose the topic and a day that suits you.', support:'Tell us what happened and we will open a support case.' };
+    return { t:tx[rk], acts:[{k:'reach',label:'Open the form',v:rk}] }; }
+  var cats=CATEGORIES.filter(function(c){
+    return (c.id==='roller'&&/roller/.test(s))||(c.id==='wood'&&/wood|venetian/.test(s))||(c.id==='dupli'&&/dupli|pleat/.test(s))||(c.id==='vertical'&&/vertical/.test(s));
+  });
+  if (cats.length){ return { t:cats.map(catLine).join('<br><br>'), go:'sec-overview', dash:true }; }
+  if (/quote|chase|offer/.test(s)){
+    var warn=QUOTES.filter(function(x){return x.tone==='warn';})[0], tot=0; QUOTES.forEach(function(x){tot+=x.amount;});
+    return { t:'You have '+QUOTES.length+' open quotes worth '+money(tot)+'. Worth a call: <b>'+warn.customer+'</b> ('+warn.id+', '+money(warn.amount)+'). It expires in 3 days.', go:'sec-quotes', dash:true };
+  }
+  if (/deliver|arrive|week|ship|order|eta/.test(s)){
+    var soon=ORDERS.filter(function(o){return o.step<3 && daysFrom(o.eta)<=7;}).sort(function(a,b){return a.eta<b.eta?-1:1;});
+    var t=soon.length? 'Arriving in the next 7 days:<br>'+soon.map(function(o){ var d=parse(o.eta); return '• '+o.desc+' ('+o.id+'), '+WD[d.getUTCDay()]+' '+d.getUTCDate()+' '+MN[d.getUTCMonth()]; }).join('<br>') : 'Nothing is due in the next 7 days.';
+    return { t:t+'<br><br>Want to place a new order? Describe it, for example “living room 120 by 150, AO10, fabric 52502”.', go:'sec-orders', dash:true };
+  }
+  if (/campaign|launch|local/.test(s)){
+    var act=CAMPAIGNS.filter(function(c){return c.active;});
+    return { t:'Active now: '+act.map(function(c){return '<b>'+c.name+'</b> ('+c.dates+')';}).join(' and ')+'. '+CAMPAIGNS.filter(function(c){return !c.active;}).map(function(c){return c.name;}).join(', ')+' is available to activate.', go:'sec-campaigns', dash:true };
+  }
+  if (/material|poster|flyer|download|asset/.test(s)){
+    return { t:'Roller blinds launch: the launch mail, two print ads (A4 portrait, A5 landscape) and three lifestyle photos. Vertical blinds local campaign: a flyer, email template and ad set are placeholders until the real files are added.', go:'sec-material', dash:true };
+  }
+  if (/total|2025|compare|overall|ytd|best|worst|grow|drop|down|up/.test(s)){
+    var t2=totals(), sorted=CATEGORIES.slice().sort(function(a,b){return stats(b).dY-stats(a).dY;}), top=sorted[0], low=sorted[sorted.length-1];
+    return { t:'Year to date you bought <b>'+money(t2.ytd26)+'</b> ('+pctText(t2.dY)+' vs 2025). Strongest: '+top.name+' ('+pctText(stats(top).dY)+'). Weakest: '+low.name+' ('+pctText(stats(low).dY)+').', go:'sec-overview', dash:true };
+  }
+  if (/hi|hello|hey|help/.test(s)){ return { t:'I can tell you what you bought, what is on its way, which quotes need attention and which campaigns are live. I can also take an order, book a meeting with your rep or schedule training. Try one of the suggestions below.' }; }
+  if (ASK){ var al=lineById(ASK.lineId); if (al){ var qa=questionFor({line:al, field:ASK.field}); return { t:'Sorry, I did not catch that. '+qa.t, chips:qa.chips, view:true }; } }
+  if (ORDER.lines.length){ var g0=firstGap(); if (g0){ ASK={lineId:g0.line.id, field:g0.field}; var q0=questionFor(g0); return { t:'Sorry, I did not catch that. '+q0.t, chips:q0.chips, view:true }; } return { t:'Sorry, I did not catch that. Every line is complete. Say for example “change the kitchen to 25 mm”, or review the order.', chips:[], view:true, acts:[{k:'review',label:'Review order'}] }; }
+  return { t:'I can answer from your sales, quotes, orders and campaigns, and I can take an order. Try: “living room 120 by 150, AO10, fabric 52502, 25 mm, white profile”.' };
+}
+function defaultChips(){ return ORDER.lines.length? ['What is my total vs 2025?','Which orders arrive this week?'] : CHIPS; }
+function ask(q){
+  addUser(q);
+  var ty=addMsg('<span class="typing" aria-label="Typing"><i></i><i></i><i></i></span>','a');
+  setTimeout(function(){
+    var r=answer(q); ty.remove();
+    addMsg(r.t,'a',r.go,r.acts);
+    if (r.view){ if (state.view!=='order') showView('order'); else renderOrder(); if (state.method==='line' && !ORDER.sel && ORDER.lines.length) ORDER.sel=ORDER.lines[0].id; renderOrder(); }
+    setChips(r.chips && (r.chips.length||r.view) ? r.chips : defaultChips());
+  },500);
+}
+function nudges(){
+  var out=[], q=QUOTES.filter(function(x){return x.tone==='warn';})[0];
+  if (q) out.push('<b>'+q.customer+'</b> (quote '+q.id+') expires in 3 days.');
+  var worst=CATEGORIES.slice().sort(function(a,b){return stats(a).dY-stats(b).dY;})[0];
+  if (stats(worst).dY<0) out.push('<b>'+worst.name+'</b> are '+pctText(stats(worst).dY)+' vs 2025 year to date.');
+  return out;
+}
+function openChat(open){
+  state.chatOpen=open; $('chat').hidden=!open; $('fab').hidden=open; $('nudge').hidden=true; $('fab').setAttribute('aria-expanded',open);
+  document.body.classList.toggle('chat-open',open);
+  if (open){ $('fab-badge').hidden=true; $('chat-in').focus(); } else { $('fab').focus(); }
+}
+function initChat(){
+  var n=nudges();
+  addMsg('Psst, '+DEALER.contact+'. I keep an eye on things so you do not have to. I can also take an order: describe it and I will fill in the lines.','a');
+  if (n.length) addMsg('Two things I would look at first:<br>• '+n.join('<br>• '),'a');
+  setChips(CHIPS);
+  $('nudge').innerHTML='Psst. '+n.length+' thing'+(n.length===1?'':'s')+' need your attention.'; $('nudge').hidden=false;
+}
+function applyFix(fix){
+  var l=lineById(ORDER.sel); if(!l) return;
+  if (fix.set){ applyAttrs(l, fix.set); }
+  if (fix.ask==='fabric'){ var s=$('e-fab'); if (s) s.focus(); }
+  touch(true);
+}
+
+// ───────────── EVENTS ─────────────
+function bind(){
+  $('login-form').addEventListener('submit',function(e){ e.preventDefault(); $('login').hidden=true; $('app').hidden=false; window.scrollTo(0,0); renderDash(); showView('dash'); initChat(); });
+  $('logout').addEventListener('click',function(){ $('app').hidden=true; $('login').hidden=false; openChat(false); $('msgs').innerHTML=''; resetOrder(); });
+  document.querySelector('.nav').addEventListener('click',function(e){
+    var v=e.target.getAttribute('data-view'), g=e.target.getAttribute('data-go');
+    if (v) showView(v);
+    if (g){ if (state.view!=='dash') showView('dash'); setTimeout(function(){ go(g); },30); }
+  });
+  $('p-ytd').addEventListener('click',function(){ state.period='ytd'; renderBuy(); });
+  $('p-m').addEventListener('click',function(){ state.period='m'; renderBuy(); });
+  $('new-order').addEventListener('click',function(){ showView('order'); });
+  $('reach-top').addEventListener('click',function(){ openReach('menu'); });
+  $('view-reach').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    var rk=b.getAttribute('data-rk'), rf=b.getAttribute('data-rf');
+    if (rk){ REACH.kind=rk; REACH.f={}; REACH.done=null; renderReach(); return; }
+    if (rf){ REACH.f[rf]=b.getAttribute('data-rv'); if (rf==='format' && b.getAttribute('data-rv')==='Online') delete REACH.f.loc; renderReachForm(); return; }
+    if (b.id==='reach-send'){ if (reachReady()) submitReach(); return; }
+    if (b.id==='reach-again'){ REACH.kind=null; REACH.f={}; REACH.done=null; renderReach(); }
+  });
+  function reachIn(e){ var k=e.target.getAttribute('data-ri'); if(!k) return; REACH.f[k]= e.target.type==='file' ? (e.target.files[0]?e.target.files[0].name:'') : e.target.value; var bt=$('reach-send'); if (bt) bt.disabled=!reachReady(); }
+  $('view-reach').addEventListener('input',reachIn);
+  $('view-reach').addEventListener('change',function(e){ reachIn(e); if (e.target.tagName==='SELECT' && e.target.getAttribute('data-ri')) renderReachForm(); });
+  $('campaigns').addEventListener('click',function(e){
+    var a=e.target.getAttribute('data-act'), m=e.target.getAttribute('data-mat');
+    if (a!==null){ CAMPAIGNS[+a].active=true; CAMPAIGNS[+a].kind='Campaign'; renderCampaigns(); renderMaterials(); toast('Campaign activated (demo).'); }
+    if (m){ go('mat-'+m); }
+  });
+  $('materials').addEventListener('click',function(e){
+    var d=e.target.getAttribute('data-dl'); if(d) toast('Demo: “'+d+'” would download here.');
+    var b=e.target.closest('[data-view-mat]'); if(b){ var m=MATERIALS[+b.getAttribute('data-view-mat')]; $('lb-img').src=m.img+'_l.jpg'; $('lb-img').alt=m.alt; $('lb-title').textContent=m.title; $('lb').hidden=false; $('lb').scrollTop=0; $('lb-close').focus(); }
+  });
+  $('lb-close').addEventListener('click',function(){ $('lb').hidden=true; });
+  $('lb').addEventListener('click',function(e){ if(e.target===$('lb')) $('lb').hidden=true; });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') $('lb').hidden=true; });
+
+  $('fab').addEventListener('click',function(){ openChat(true); });
+  $('nudge').addEventListener('click',function(){ openChat(true); });
+  $('chat-close').addEventListener('click',function(){ openChat(false); });
+  $('chat-form').addEventListener('submit',function(e){ e.preventDefault(); var v=$('chat-in').value.trim(); if(!v) return; $('chat-in').value=''; ask(v); });
+  $('chips').addEventListener('click',function(e){ var b=e.target.closest('button'); if(b) ask(b.getAttribute('data-send')); });
+  $('msgs').addEventListener('click',function(e){
+    var g=e.target.getAttribute('data-goto'); if(g){ if (state.view!=='dash') showView('dash'); setTimeout(function(){ go(g); },30); if(window.innerWidth<700) openChat(false); }
+    var ar=e.target.getAttribute('data-act-reach'); if (ar){ openReach(ar); if(window.innerWidth<700) openChat(false); }
+    if (e.target.getAttribute('data-act-review')){ if (orderTotals().complete){ ORDER.stage='review'; showView('order'); renderOrder(); if(window.innerWidth<700) openChat(false); } }
+  });
+
+  $('m-ai').addEventListener('click',function(){ state.method='ai'; renderOrder(); });
+  $('m-line').addEventListener('click',function(){ state.method='line'; if (!ORDER.sel && ORDER.lines.length) ORDER.sel=ORDER.lines[0].id; renderOrder(); });
+  $('add-line').addEventListener('click',function(){ state.changeProd=false; var l=newLine({product:''}); ORDER.sel=l.id; state.method='line'; renderOrder(); var f=$('e-mark'); if(f) f.focus(); });
+  $('ord-method').addEventListener('click',function(e){
+    var ex=e.target.closest('[data-ex]'); if (ex){ openChat(true); ask(EXAMPLES[+ex.getAttribute('data-ex')].p); return; }
+    if (e.target.id==='open-chat'){ openChat(true); return; }
+    var pr=e.target.closest('[data-prod]'); if (pr){ var lp=lineById(ORDER.sel); if(lp){ lp.product=pr.getAttribute('data-prod'); lp.winType='rect'; state.changeProd=false; touch(true); } return; }
+    if (e.target.closest('[data-chprod]')){ state.changeProd=true; touch(true); return; }
+    var st=e.target.closest('[data-k]'); if (st){ var l=lineById(ORDER.sel); if(l){ setField(l, st.getAttribute('data-k'), st.getAttribute('data-v')); touch(true); } return; }
+    var fx=e.target.closest('[data-fix]'); if (fx){ var l2=lineById(ORDER.sel), ij=fx.getAttribute('data-fix').split(':'); var er=validate(l2).err[+ij[0]]; if (er && er.fixes) applyFix(er.fixes[+ij[1]]); }
+  });
+  $('ord-method').addEventListener('input',function(e){
+    var f=e.target.getAttribute('data-f'); if(!f) return; var l=lineById(ORDER.sel); if(!l) return;
+    if (e.target.tagName==='SELECT') return;
+    l[f]=e.target.value; touch(false);
+  });
+  $('ord-method').addEventListener('change',function(e){
+    var f=e.target.getAttribute('data-f'); if(!f||e.target.tagName!=='SELECT') return; var l=lineById(ORDER.sel); if(!l) return;
+    setField(l, f, e.target.value); touch(true);
+  });
+  $('ord-lines').addEventListener('click',function(e){
+    var ed=e.target.getAttribute('data-edit'), de=e.target.getAttribute('data-del');
+    if (ed){ ORDER.sel=+ed; state.method='line'; renderOrder(); window.scrollTo({top:0}); }
+    if (de){ var l=lineById(+de); ORDER.lines.splice(ORDER.lines.indexOf(l),1); if (ORDER.sel===+de) ORDER.sel=null; if (ASK&&ASK.lineId===+de) ASK=null; renderOrder(); }
+  });
+  $('ord-side').addEventListener('input',function(e){ if(e.target.id==='ord-info') ORDER.info=e.target.value; });
+  $('ord-side').addEventListener('click',function(e){ if(e.target.id==='to-review' && orderTotals().complete){ ORDER.stage='review'; renderOrder(); window.scrollTo(0,0); } });
+  $('ord-side').addEventListener('click',function(e){ if(e.target.id==='to-offer' && orderTotals().complete) showOffer(); });
+  $('ord-offer').addEventListener('click',function(e){
+    var o=ORDER.offer, b=e.target.closest('button'); if(!b) return;
+    var ch=b.getAttribute('data-ch'), ax=b.getAttribute('data-addx'), dx=b.getAttribute('data-delx');
+    if (ch){ o.channel=ch; renderOfferSide(); return; }
+    if (ax){ var pr=EXTRA_PRESETS.filter(function(p){return p.k===ax;})[0]; o.extras.push({ id:o.nextX++, desc:ax==='other'?'':pr.label, kind:pr.kind, sign:pr.sign, qty:'1', price:'' }); renderOfferEditor(); return; }
+    var sg=b.getAttribute('data-sg'); if (sg){ var q=sg.split(':'); o.extras.forEach(function(x){ if(String(x.id)===q[0]) x.sign=+q[1]; }); renderOfferEditor(); return; }
+    var mv=b.getAttribute('data-mv'); if (mv){ var m=mv.split(':'), idx=-1; o.extras.forEach(function(x,i){ if(String(x.id)===m[0]) idx=i; }); var j=idx+(+m[1]); if (idx>=0&&j>=0&&j<o.extras.length){ var t=o.extras[idx]; o.extras[idx]=o.extras[j]; o.extras[j]=t; } renderOfferEditor(); return; }
+    if (dx){ o.extras=o.extras.filter(function(x){ return String(x.id)!==dx; }); renderOfferEditor(); return; }
+    if (b.id==='off-rmlogo'){ o.logo=''; renderOfferEditor(); return; }
+    if (b.id==='off-back'){ ORDER.stage='edit'; renderOrder(); window.scrollTo(0,0); return; }
+    if (b.id==='off-cont'){ ORDER.stage='review'; renderOrder(); window.scrollTo(0,0); return; }
+    if (b.id==='off-do'){ if (!o.no) { state.quoteCount=(state.quoteCount||0)+1; o.no='Q-'+(2041+state.quoteCount); }
+      var to=o.channel==='email'?o.email:o.mobile; o.sent={ no:o.no, ch:o.channel, to:to };
+      var c=offerCalc(); QUOTES.unshift({ id:o.no, customer:o.custName||'Customer', lines:ORDER.lines.length, amount:c.total, status:'Sent', tone:'neu', note:'Sent just now' }); renderQuotes();
+      renderOfferSide(); renderOfferPreview(); toast('Offer '+o.no+' marked as sent (demo).'); }
+  });
+  $('ord-offer').addEventListener('input',function(e){
+    var o=ORDER.offer, k=e.target.getAttribute('data-o'), x=e.target.getAttribute('data-x');
+    if (k){ o[k]=e.target.value; renderOfferSide(); renderOfferPreview(); }
+    var ov=e.target.getAttribute('data-ov'); if (ov){ o.over[ov]=e.target.value; renderOfferSide(); renderOfferPreview(); renderXamts(); }
+    if (x){ var p=x.split(':'); var r=o.extras.filter(function(y){ return String(y.id)===p[0]; })[0]; if (r){ r[p[1]]=e.target.value; renderOfferSide(); renderOfferPreview(); renderXamts(); } }
+  });
+  $('ord-offer').addEventListener('change',function(e){
+    var xs=e.target.getAttribute('data-xs'); if (xs){ var p=xs.split(':'); ORDER.offer.extras.forEach(function(y){ if(String(y.id)===p[0]) y[p[1]]=e.target.value; }); renderOfferEditor(); return; }
+    if (e.target.id!=='off-logo') return; var f=e.target.files&&e.target.files[0]; if(!f) return;
+    if (f.size>1500000){ toast('Logo is too large. Use a file under 1.5 MB.'); return; }
+    var r=new FileReader(); r.onload=function(){ ORDER.offer.logo=String(r.result); renderOfferEditor(); }; r.readAsDataURL(f);
+  });
+  $('rev-doc').addEventListener('input',function(e){ if(e.target.id==='rev-info') ORDER.info=e.target.value; });
+  $('rev-steps').addEventListener('click',function(e){
+    var id=e.target.id;
+    if (id==='appr1'){ state.orderCount++; ORDER.no='TEST-'+(1185+state.orderCount); ORDER.stage='approved1'; renderOrder(); toast('Order summary created (test).'); }
+    if (id==='appr2'){ ORDER.stage='done'; renderOrder(); }
+    if (id==='reopen'){ ORDER.stage='edit'; renderOrder(); }
+    if (id==='cancel-ord'){ resetOrder(); renderOrder(); showView('dash'); toast('Test order cancelled.'); }
+    if (id==='new-again'){ resetOrder(); renderOrder(); }
+    if (id==='dl-sum'){ toast('Demo: the order summary PDF would download here.'); }
+  });
+}
+
+// ───────────── BOOT ─────────────
+(function boot(){
+  bind();
+  var btn = document.querySelector('#login-form button[type=submit]'), note = document.querySelector('#login-form .demo-note');
+  btn.disabled = true; btn.textContent = 'Loading rules and fabrics …';
+  loadCatalog().then(function(){ btn.disabled = false; btn.textContent = 'Sign in'; note.textContent = 'Beta demo. No real sign-in. Dashboard figures are example data. Order rules, fabrics and prices come from the Royal API ('+API.version+').'; })
+  .catch(function(){ btn.textContent = 'Could not load the rules'; note.textContent = 'The Royal API did not answer. Reload the page to try again.'; });
+})();
+</script>
+
+</body></html>
