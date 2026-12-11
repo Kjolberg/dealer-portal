@@ -408,7 +408,11 @@ var PRICES = {"BU":[[2191,2370,2561,2757,2958,3153,3317,3509,3713,3908,4096,4233
 var MODELS = {
   AO10: { code:'AO10', name:'Free-hanging, one cord',         surcharge:0,   minW:40, maxW:300, minH:10, maxH:300 },
   AO20: { code:'AO20', name:'Two cords, free parking',        surcharge:730, minW:40, maxW:300, minH:10, maxH:300 },
-  BB24: { code:'BB24', name:'Stepless cord brake, free parking', surcharge:437, minW:30, maxW:150, minH:10, maxH:230 }
+  BB24: { code:'BB24', name:'Stepless cord brake, free parking', surcharge:437, minW:30, maxW:150, minH:10, maxH:230 },
+  AU10: { code:'AU10', name:'Model AU10', surcharge:1391, minW:40, maxW:300, minH:10, maxH:300 },
+  AU20: { code:'AU20', name:'Model AU20', surcharge:2401, minW:40, maxW:300, minH:10, maxH:300 },
+  AE10G:{ code:'AE10G',name:'Model AE10G',surcharge:3368, minW:40, maxW:300, minH:10, maxH:300 },
+  AE20G:{ code:'AE20G',name:'Model AE20G',surcharge:5168, minW:40, maxW:300, minH:10, maxH:300 }
 };
 // Fabric list (Dupli, light-transmitting): fabrics 52500-52516 from the collection overview; the rest of the 109 active fabrics are not added yet. price = price table key. Basic = "Bu" in the fabric list.
 var FABRICS = [
@@ -442,7 +446,7 @@ var PROFILES = [
 // Products shown in step 1. Only Dupli is configurable in this test.
 var PRODUCTS = [
   { id:'dupli',    name:'Dupli 25 / 32 mm', note:'Light-transmitting, double pleat', live:true },
-  { id:'pleated20',name:'Pleated 20 mm',    note:'Single pleat', live:false },
+  { id:'pleated20',name:'Pleated 20 mm',    note:'Single pleat', live:true },
   { id:'roller',   name:'Roller blinds',    note:'Medium and large system', live:true },
   { id:'wood',     name:'Wood venetians',   note:'', live:false },
   { id:'vertical', name:'Vertical blinds',  note:'', live:false }
@@ -693,21 +697,25 @@ function loadCatalog(){
     });
     var by = {};
     c.fabrics.forEach(function(f){
-      if (f.fabric_type!=='D25' && f.fabric_type!=='D32') return;
+      if (f.fabric_type!=='D25' && f.fabric_type!=='D32' && f.fabric_type!=='P20') return;
       var usable = Object.keys(MODELS).some(function(mk){ return !!LIMITS[mk+'|'+f.fabric_type+'|'+f.fabric_group]; }); if (!usable) return;
       var id = String(f.design_number), e = by[id];
       if (!e) e = by[id] = { id:id, colour:f.description||'', hex:colourHex(f.description), material:'', sizes:[], art:{} };
-      var sz = f.fabric_type==='D25' ? 25 : 32; e.sizes.push(sz);
-      e.art[sz] = { fabric_id:f.fabric_id, fabric_group:f.fabric_group, price_group:f.price_group };
+      var sz = f.fabric_type==='D25' ? 25 : (f.fabric_type==='D32' ? 32 : 20); e.sizes.push(sz);
+      e.art[sz] = { fabric_id:f.fabric_id, fabric_group:f.fabric_group, price_group:f.price_group, type:f.fabric_type };
     });
     FABRICS = Object.keys(by).sort().map(function(k){ var e = by[k]; e.sizes.sort(function(a,b){ return a-b; }); var pg = e.art[e.sizes[0]].price_group, g = /^Bu/.test(pg) ? 'Basic' : pg; e.group = g; e.price = g; e.label = g==='Basic' ? 'Basic' : 'Group '+g; return e; });
     API.ready = true;
   });
 }
 function fabArt(l){ var f = l.fabric ? fabricById(l.fabric) : null; return (f && l.pleat) ? (f.art[l.pleat] || null) : null; }
-function limFor(l){ var a = fabArt(l); if (!a || !l.model) return null; return LIMITS[l.model+'|D'+l.pleat+'|'+a.fabric_group] || null; }
+function limFor(l){ var a = fabArt(l); if (!a || !l.model) return null; return LIMITS[l.model+'|'+a.type+'|'+a.fabric_group] || null; }
 function priceKeyOf(l){ var a = fabArt(l); return a ? [l.model, a.fabric_id, prodW(l), num(l.h)].join('|') : ''; }
-function fabricChips(l){ return FABRICS.filter(function(f){ return !l.pleat || f.sizes.indexOf(l.pleat)>=0; }).slice(0,12).map(function(f){ return { label:f.id+' · '+f.label, send:f.id }; }); }
+function fabsFor(l){ var pl = l.product==='pleated20'; return FABRICS.filter(function(f){ var p20 = f.sizes.indexOf(20)>=0; return pl ? p20 : !p20; }); }
+function modelsFor(l){ var fam = l.product==='pleated20' ? 'P20' : 'D'; return Object.keys(MODELS).filter(function(k){ return Object.keys(LIMITS).some(function(x){ var d = LIMITS[x]; return d.model_code===k && (fam==='P20' ? d.fabric_type1==='P20' : (d.fabric_type1==='D25' || d.fabric_type1==='D32')); }); }); }
+function rangeFor(k,l){ var fam = l.product==='pleated20' ? 'P20' : 'D', a = [1e9,0,1e9,0]; for (var x in LIMITS){ var d = LIMITS[x]; if (d.model_code!==k) continue; if (fam==='P20' ? d.fabric_type1!=='P20' : (d.fabric_type1!=='D25' && d.fabric_type1!=='D32')) continue;
+    if (d.min_width_cm!=null) a[0]=Math.min(a[0],d.min_width_cm); if (d.max_width_cm!=null) a[1]=Math.max(a[1],d.max_width_cm); if (d.min_height_cm!=null) a[2]=Math.min(a[2],d.min_height_cm); if (d.max_height_cm!=null) a[3]=Math.max(a[3],d.max_height_cm); } return a[1]? a : [MODELS[k].minW,MODELS[k].maxW,MODELS[k].minH,MODELS[k].maxH]; }
+function fabricChips(l){ return fabsFor(l).filter(function(f){ return !l.pleat || f.sizes.indexOf(l.pleat)>=0; }).slice(0,12).map(function(f){ return { label:f.id+' · '+f.label, send:f.id }; }); }
 function dn(v){ return v==null ? '?' : dec(v); }
 function limitHtml(l, m){
   var lim = limFor(l);
@@ -735,7 +743,7 @@ function validate(l){
   }
   var a = fabArt(l), lim = limFor(l), W = prodW(l), H = num(l.h);
   if (a && l.model && !lim) {
-    var others = Object.keys(MODELS).filter(function(k){ return k!==l.model && LIMITS[k+'|D'+l.pleat+'|'+a.fabric_group]; });
+    var others = Object.keys(MODELS).filter(function(k){ return k!==l.model && LIMITS[k+'|'+a.type+'|'+a.fabric_group]; });
     err.push({ field:'model', msg:'Model '+l.model+' cannot be combined with fabric '+f.id+' in '+l.pleat+' mm.',
       fixes: others.map(function(k){ return { label:'Use '+k, set:{model:k} }; }).concat([{ label:'Pick another fabric', ask:'fabric' }]) });
   }
@@ -885,7 +893,7 @@ setField = function(l,k,v){
 };
 function prodChanged(l){
   if (l.product==='roller'){ l.op=''; l.eve=false; l.fabric=''; l.w=''; l.h=''; l.note=''; }
-  else { l.op='cord'; l.fabric=''; l.w=''; l.h=''; }
+  else { l.op='cord'; l.fabric=''; l.w=''; l.h=''; l.model=''; l.pleat = l.product==='pleated20' ? 20 : 0; }
 }
 function fabInput(l, items, bad){
   return '<div class="field'+(bad?' bad':'')+'"><label for="e-fab">Design number</label><input id="e-fab" data-fab="1" list="fablist" autocomplete="off" placeholder="Type a design number or colour, or open the list" value="'+esc(l.fabric||'')+'" onfocus="this.dataset.v=this.value;this.value=\'\'" onblur="if(!this.value)this.value=this.dataset.v||\'\'">'+
@@ -1185,14 +1193,14 @@ function editorHtml(l){
   var fabs=FABRICS.filter(function(f){ return !l.pleat || f.sizes.indexOf(l.pleat)>=0; });
   var fcur=l.fabric?fabricById(l.fabric):null;
   h+='<div class="stack" style="gap:12px">'+secH('A','Fabric',!has('fabric')&&!has('pleat')&&!bad('fabric')&&!bad('pleat'),v.miss.filter(function(k){return k==='fabric'||k==='pleat';}).length)+
-    '<div><div class="lbl" style="margin-bottom:6px">Pleat width</div>'+seg('pleat',['25 mm','32 mm'],l.pleat?l.pleat+' mm':'','Pleat width')+'</div>'+
-    ''+fabInput(l, FABRICS.map(function(f){ return { id:f.id, text:fabricLabel(f) }; }), bad('fabric')||bad('pleat'))+''+
+    (l.product==='pleated20' ? '<div class="sub">Pleat width <b>20 mm</b></div>' : '<div><div class="lbl" style="margin-bottom:6px">Pleat width</div>'+seg('pleat',['25 mm','32 mm'],l.pleat?l.pleat+' mm':'','Pleat width')+'</div>')+
+    ''+fabInput(l, fabsFor(l).map(function(f){ return { id:f.id, text:fabricLabel(f) }; }), bad('fabric')||bad('pleat'))+''+
     (fcur?'<div class="sub">'+fcur.id+' · fabric group '+fcur.group+' · '+fcur.colour+' · '+fcur.material+' · available in '+fcur.sizes.join(' and ')+' mm</div>':'')+'</div>';
   /* B model + operation */
-  var models=Object.keys(MODELS).map(function(k){ var m=MODELS[k]; return '<button class="opt" data-k="model" data-v="'+k+'" aria-pressed="'+(l.model===k)+'"><b>'+k+'</b><span>'+m.name+'</span><span>'+(m.surcharge?'Surcharge '+fm(m.surcharge):'No surcharge')+'</span><span>W '+m.minW+'–'+m.maxW+' · H '+m.minH+'–'+m.maxH+' cm</span></button>'; }).join('');
+  var models=modelsFor(l).map(function(k){ var m=MODELS[k], rg=rangeFor(k,l); return '<button class="opt" data-k="model" data-v="'+k+'" aria-pressed="'+(l.model===k)+'"><b>'+k+'</b><span>'+m.name+'</span><span>'+(m.surcharge?'Surcharge '+fm(m.surcharge):'No surcharge')+'</span><span>W '+rg[0]+'–'+rg[1]+' · H '+rg[2]+'–'+rg[3]+' cm</span></button>'; }).join('');
   h+='<div class="stack" style="gap:12px">'+secH('B','Model and operation',!has('model'),has('model')?1:0)+'<div class="opts">'+models+'</div>';
   if (l.model){
-    h+='<div><div class="lbl" style="margin-bottom:6px">Operation</div>'+(l.model==='AO10'?seg('op',['Cord (O)','Motor (E)'],l.op==='motor'?'Motor (E)':'Cord (O)','Operation'):'<div class="sub"><b>'+opLabel(l)+'</b>. '+(l.model==='BB24'?'Seen with BB24 only.':'Cord is the only operation seen with '+l.model+'.')+'</div>')+
+    h+='<div><div class="lbl" style="margin-bottom:6px">Operation</div>'+(l.model==='AO10' && l.product!=='pleated20'?seg('op',['Cord (O)','Motor (E)'],l.op==='motor'?'Motor (E)':'Cord (O)','Operation'):'<div class="sub"><b>'+opLabel(l)+'</b>. '+(l.model==='BB24'?'Seen with BB24 only.':(/^(AO10|AO20)$/.test(l.model)?'Cord is the only operation seen with '+l.model+'.':'The operation fields for '+l.model+' have not been seen in WoonTotaal yet and are not loaded. Cord settings are used for now.'))+'</div>')+
       '<div class="sub" style="margin-top:6px">Model code <b>'+modelCode(l)+'</b></div></div>';
   }
   h+='</div>';
@@ -1527,7 +1535,7 @@ function orderIntent(q){
   var s=q.toLowerCase();
   if (/another fabric|different fabric|other fabric|which fabrics/.test(s) && ORDER.lines.length){
     var l=(ASK&&lineById(ASK.lineId))||ORDER.lines[ORDER.lines.length-1];
-    var av=FABRICS.filter(function(f){ return !l.pleat || f.sizes.indexOf(l.pleat)>=0; });
+    var av=fabsFor(l).filter(function(f){ return !l.pleat || f.sizes.indexOf(l.pleat)>=0; });
     ASK={ lineId:l.id, field:'fabric' };
     return { t:'For <b>'+esc(l.marking)+'</b>'+(l.pleat?' in '+l.pleat+' mm':'')+' can use '+av.length+' fabrics, for example: '+av.slice(0,8).map(function(f){ return '<b>'+f.id+'</b> ('+f.label+')'; }).join(', ')+'. Pick one below, or type a design number.', chips:fabricChips(l), view:true };
   }
