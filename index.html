@@ -454,7 +454,11 @@ var PRODUCTS = [
 var WINDOW_TYPES = [ { id:'rect', name:'Rectangular windows', live:true }, { id:'roof', name:'Roof window', live:false }, { id:'special', name:'Special window', live:false } ];
 // Operation per model, as seen in WoonTotaal: A_10 + O = AO10, A_20 + O = AO20, B_24 + B = BB24, A_10 + E (motor) = AE10.
 var MOTORISATIONS = ['12V RTS','MotionBlinds','Rechargeable RTS','24V WT','Eve MotionBlinds'];
-var MOTOR_FIELDS = { '12V RTS':['psu','phone','remote','ext','tsens','ssens','wall'], 'MotionBlinds':['phone','remote'], 'Motionblinds':['phone','remote'], 'Somfy':[] };
+var MOTOR_FIELDS = { '12V RTS':['psu','phone','remote','ext','tsens','ssens','wall'], 'MotionBlinds':['phone','remote'], 'Motionblinds':['phone','remote','bridge'], 'Somfy':['remote'] };
+var MP = [];   // motor prices from the Royal API (motor_prices)
+function mpFind(model,brand,kind,item){ for (var i=0;i<MP.length;i++){ var m=MP[i]; if (m.brand===brand && m.kind===kind && (m.model_code===model||m.model_code==='*') && (item==null||m.item===item)) return m; } return null; }
+function somfyRemotes(model){ return MP.filter(function(m){ return m.brand==='Somfy' && m.kind==='motor_set' && m.model_code===model; }).map(function(m){ return m.item; }); }
+function mbRemotes(){ var r=mpFind('*','Motionblinds','remote',null); return ['None'].concat(r?[r.item]:[]); }
 var AE_MODELS = ['AE10G','AE20G'];   // other motorisations: fields not seen yet
 var SPECIALS = ['No','TrueFit (A2)','TrueFit (M)','Sticking on the glass (A3)'];
 var MOUNTINGS = ['Ceiling (in window frame)','Combi bracket'];   // values seen so far, full list not loaded
@@ -769,6 +773,7 @@ function validate(l){
   if (l.op==='motor') {
     if (l.model && AE_MODELS.indexOf(l.model)<0) err.push({ field:'op', msg:'Motor is only available on the AE models (AE10G and AE20G), not on '+l.model+'.', fixes:[{label:'Use AE10G', set:{model:'AE10G'}},{label:'Remove motor', set:{op:'cord'}}] });
     if (!l.motor) miss.push('motor');
+    if (l.motor==='Somfy' && somfyRemotes(l.model).indexOf(l.remote)<0) miss.push('remote');
     if (!l.side) miss.push('side');
   }
   var q = Number(l.qty); if (!(q>=1) || q!==Math.floor(q)) err.push({ field:'qty', msg:'Quantity must be a whole number of 1 or more.' });
@@ -816,10 +821,14 @@ function price(l){
   var key = priceKeyOf(l), c = PCACHE[key];
   if (!c) { fetchPrice(l, key); return { pending:'Fetching price from the Royal API …', loading:true, qty:qty }; }
   if (c.error) return { pending:c.error, qty:qty };
-  var p = PROFILES[l.profile-1], base = c.base, mod = c.mod, prof = p.extra ? MARKET.profileSurcharge : 0;
+  var p = PROFILES[l.profile-1], base = c.base, mod = c.mod, prof = p.extra ? MARKET.profileSurcharge : 0, modLabel = null, acc = [];
+  if (l.op==='motor' && l.motor==='Somfy'){ var ms = mpFind(l.model,'Somfy','motor_set',l.remote); if (!ms) return { pending:'The Somfy price for '+l.model+' with this remote is not loaded.', qty:qty }; mod = Number(ms.amount); modLabel = 'Somfy motor set '+l.model+' ('+(/5-/.test(ms.note)?'motor, 5-channel remote Situo 5, charger':'motor, 1-channel remote Situo 1, charger')+')'; }
+  if (l.op==='motor' && l.motor==='Motionblinds'){ if (l.remote && l.remote!=='None'){ var mr = mpFind(l.model,'Motionblinds','remote',l.remote); if (mr) acc.push({ label:'Motionblinds remote, '+mr.item, amt:Number(mr.amount) }); } if (l.bridge==='Yes'){ var mbr = mpFind(l.model,'Motionblinds','bridge',null); if (mbr) acc.push({ label:'Motionblinds '+mbr.item, amt:Number(mbr.amount) }); } }
+  acc.forEach(function(a){ a.net = Math.round(a.amt/(1+MARKET.vat)*(1-TERMS.surcharge)); });
+  var accR = acc.reduce(function(t,a){return t+a.amt;},0), accN = acc.reduce(function(t,a){return t+a.net;},0);
   var netBase = Math.round(base/(1+MARKET.vat)*(1-TERMS.product)), netMod = Math.round(mod/(1+MARKET.vat)*(1-TERMS.surcharge)), netProf = Math.round(prof/(1+MARKET.vat)*(1-TERMS.surcharge));
-  var retail = base+mod+prof, net = netBase+netMod+netProf;
-  return { W:prodW(l), H:num(l.h), bw:c.bw, bh:c.bh, base:base, mod:mod, prof:prof, retail:retail, retailEx:Math.round(retail/(1+MARKET.vat)), netBase:netBase, netMod:netMod, netProf:netProf, net:net, qty:qty };
+  var retail = base+mod+prof+accR, net = netBase+netMod+netProf+accN;
+  return { modLabel:modLabel, acc:acc, W:prodW(l), H:num(l.h), bw:c.bw, bh:c.bh, base:base, mod:mod, prof:prof, retail:retail, retailEx:Math.round(retail/(1+MARKET.vat)), netBase:netBase, netMod:netMod, netProf:netProf, net:net, qty:qty };
 }
 
 // ───────────── ROLLER BLINDS: rules and prices come from the Royal API (rb_* paths) ─────────────
@@ -1169,7 +1178,7 @@ function lineSummary(l){
   return bits.join(' · ');
 }
 function missingText(v){
-  var names={product:'product',model:'model',fabric:'fabric',pleat:'pleat width',mtype:'measure type',w:'width',h:'height',profile:'profile colour',gripType:'operation type',side:'operation side',rbop:'operation',motor:'motor brand'};
+  var names={product:'product',model:'model',fabric:'fabric',pleat:'pleat width',mtype:'measure type',w:'width',h:'height',profile:'profile colour',gripType:'operation type',side:'operation side',rbop:'operation',motor:'motor brand',remote:'remote control'};
   return v.miss.map(function(k){return names[k];}).join(', ');
 }
 function renderOrder(){
@@ -1252,7 +1261,8 @@ function editorHtml(l){
     else {
       h+='<div class="frm">'+(fl.indexOf('psu')>=0?sel('psu','e-psu','Power supply',['12V battery LI-ION White'],l.psu,'Select'):'')+
         (fl.indexOf('phone')>=0?'<div class="field"><label>Smartphone control</label>'+seg('phone',['Yes','No'],l.phone,'Smartphone control')+'</div>':'')+
-        (fl.indexOf('remote')>=0?sel('remote','e-remote','Remote control',['15-channel black'],l.remote,'Select'):'')+
+        (fl.indexOf('remote')>=0?sel('remote','e-remote','Remote control',(l.motor==='Somfy'?somfyRemotes(l.model):mbRemotes()),l.remote,'Select',has('remote')):'')+
+        (fl.indexOf('bridge')>=0?'<div class="field"><label>Wifi bridge</label>'+seg('bridge',['Yes','No'],l.bridge,'Wifi bridge')+'</div>':'')+
         (fl.indexOf('ext')>=0?notLoaded('e-ext','Extended cable'):'')+(fl.indexOf('tsens')>=0?notLoaded('e-ts','Temperature sensor'):'')+(fl.indexOf('ssens')>=0?notLoaded('e-ss','Solar sensor'):'')+(fl.indexOf('wall')>=0?notLoaded('e-wall','Wall switch'):'')+'</div>';
     }
     h+='<div class="frm">'+inp('opLen','e-len','Operation length (cm)',l.opLen,'numeric')+'<div class="field'+(has('side')?' bad':'')+'"><label>Operation side</label>'+seg('side',['Left','Right'],l.side,'Operation side')+'</div></div>';
@@ -1284,13 +1294,14 @@ function renderFb(){
   var v=validate(l), p=price(l), h='';
   if (v.err.length) h+='<div class="errbox">'+v.err.map(function(e,ei){ return '<div>▲ '+esc(e.msg)+'</div>'+(e.fixes?'<div class="fixes">'+e.fixes.map(function(fx,fi){ return '<button data-fix="'+ei+':'+fi+'">'+fx.label+'</button>'; }).join('')+'</div>':''); }).join('')+'</div>';
   if (v.miss.length) h+='<div>'+pill('Still needed','warn')+' <span class="sub">'+missingText(v)+'</span></div>';
-  if (l.op==='motor') h+='<div class="note">The price uses the model surcharge for '+esc(l.model)+' from the price data. A price difference between Motionblinds and Somfy is not loaded.</div>';
+  if (l.op==='motor') h+='<div class="note">'+(l.motor==='Somfy'?'Somfy: the motor set price replaces the model surcharge (motor, remote and charger).':'Motionblinds: the model surcharge includes the motor, Bluetooth, chain operation and a charging cable. Remote and Wifi bridge are extra.')+'</div>';
   var W=prodW(l), H=num(l.h);
   if (!isNaN(W) && !isNaN(H) && l.mtype) h+='<div class="sub">Production size <b>'+dec(W)+' × '+dec(H)+' cm</b>'+(l.mtype==='frame'?' (frame size minus 3 mm)':'')+(p&&!p.pending?'. Priced as '+p.bw+' × '+p.bh+' cm.':'')+'</div>';
   if (p && p.pending) h+='<div class="note">'+esc(p.pending)+'</div>';
   else if (p) h+='<div class="overflow"><table class="pt"><thead><tr><th>Item</th><th>Retail incl. VAT</th><th>Your net excl. VAT</th></tr></thead><tbody>'+
     '<tr><td>Fabric price, '+fabricById(l.fabric).label+', '+p.bw+' × '+p.bh+'</td><td>'+fm(p.base)+'</td><td>'+fm(p.netBase)+'</td></tr>'+
-    '<tr><td>Model surcharge '+l.model+'</td><td>'+fm(p.mod)+'</td><td>'+fm(p.netMod)+'</td></tr>'+
+    '<tr><td>'+(p.modLabel?esc(p.modLabel):'Model surcharge '+l.model)+'</td><td>'+fm(p.mod)+'</td><td>'+fm(p.netMod)+'</td></tr>'+
+    (p.acc||[]).map(function(a){ return '<tr><td>'+esc(a.label)+'</td><td>'+fm(a.amt)+'</td><td>'+fm(a.net)+'</td></tr>'; }).join('')+
     '<tr><td>Profile surcharge</td><td>'+fm(p.prof)+'</td><td>'+fm(p.netProf)+'</td></tr>'+
     '<tr class="tot"><td>Per blind</td><td>'+fm(p.retail)+'</td><td>'+fm(p.net)+'</td></tr></tbody></table></div>';
   el.innerHTML=h||'<div class="sub">Fill in the fields. The price shows when the line is complete.</div>';
@@ -1353,8 +1364,8 @@ function setField(l,k,v){
   else if (k==='profile') l.profile=+v;
   else if (k==='mtype') l.mtype = (v==='Frame size'||v==='frame') ? 'frame' : 'production';
   else if (k==='op') setOp(l, /^Motor/.test(v) ? 'motor' : 'cord');
-  else if (k==='model'){ l.model=v; if (AE_MODELS.indexOf(v)>=0){ if (l.op!=='motor') setOp(l,'motor'); } else if (l.op==='motor') setOp(l,'cord'); }
-  else if (k==='motor'){ l.motor=v; l.psu=''; l.phone=''; l.remote=''; if (MOTOR_FIELDS[v]){ if (MOTOR_FIELDS[v].indexOf('psu')>=0) l.psu='12V battery LI-ION White'; l.phone='No'; l.remote='15-channel black'; } }
+  else if (k==='model'){ l.model=v; if (l.motor==='Somfy') l.remote=''; if (AE_MODELS.indexOf(v)>=0){ if (l.op!=='motor') setOp(l,'motor'); } else if (l.op==='motor') setOp(l,'cord'); }
+  else if (k==='motor'){ l.motor=v; l.psu=''; l.phone=''; l.remote=''; if (MOTOR_FIELDS[v]){ if (MOTOR_FIELDS[v].indexOf('psu')>=0) l.psu='12V battery LI-ION White'; l.phone='No'; l.remote=(v==='Motionblinds'?'None':''); l.bridge=(v==='Motionblinds'?'No':''); } }
   else l[k]=v;
   normalize(l);
 }
@@ -1794,7 +1805,7 @@ function bind(){
   bind();
   var btn = document.querySelector('#login-form button[type=submit]'), note = document.querySelector('#login-form .demo-note');
   btn.disabled = true; btn.textContent = 'Loading rules and fabrics …';
-  loadCatalog().then(function(){ return rbLoad().catch(function(){ if (window.console) console.warn('Roller blind rules could not be loaded'); }); }).then(function(){ btn.disabled = false; btn.textContent = 'Sign in'; note.textContent = 'Beta demo. No real sign-in. Dashboard figures are example data. Order rules, fabrics and prices come from the Royal API ('+API.version+').'; })
+  loadCatalog().then(function(){ return rbLoad().catch(function(){ if (window.console) console.warn('Roller blind rules could not be loaded'); }); }).then(function(){ return apiCall('motor_prices',{}).then(function(r){ MP = Array.isArray(r)?r:[]; }).catch(function(){ if (window.console) console.warn('Motor prices could not be loaded'); }); }).then(function(){ btn.disabled = false; btn.textContent = 'Sign in'; note.textContent = 'Beta demo. No real sign-in. Dashboard figures are example data. Order rules, fabrics and prices come from the Royal API ('+API.version+').'; })
   .catch(function(){ btn.textContent = 'Could not load the rules'; note.textContent = 'The Royal API did not answer. Reload the page to try again.'; });
 })();
 </script>
