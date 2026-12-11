@@ -824,10 +824,25 @@ var RBF = [], RBOPS = [], RBCACHE = {}, RBBUSY = {}, RB_LOADED = false;
 var RB_OPLABEL = { 'Kjedebetjening':'Chain', 'Fjærbetjening':'Spring', 'Easy up':'Easy up', 'Elektrisk Motionblinds':'Electric Motionblinds', 'Elektrisk 12V RTS':'Electric 12V RTS (rechargeable)', 'Elektrisk 230V':'Electric 230V RTS' };
 var RB_OPORDER = ['Kjedebetjening','Fjærbetjening','Easy up','Elektrisk Motionblinds','Elektrisk 12V RTS','Elektrisk 230V'];
 var RB_SUPEN = { '230 V RTS (ekskl. betjening)':'Somfy 230 V RTS motor (excl. controls)', 'Motionblinds Eve medium system':'Motionblinds Eve, medium system', 'Motionblinds Eve large system':'Motionblinds Eve, large system' };
+var RB_COVERS = { Metal:[{n:1,name:'White',ral:'RAL 9016',hex:'#F0F0EE'},{n:2,name:'Gold',hex:'#CDB892'},{n:3,name:'Steel',hex:'#C2C4C4'},{n:4,name:'Gun metal',hex:'#8A7F70'},{n:5,name:'Black',ral:'RAL 9005',hex:'#1A1A18'}],
+  Plastic:[{n:1,name:'White',ral:'RAL 9010',hex:'#F4F1E8'},{n:2,name:'Beige',ral:'RAL 1013',hex:'#EADBC0'},{n:3,name:'Grey',ral:'RAL 9006',hex:'#A39E9B'},{n:4,name:'Anthracite',ral:'RAL 7043',hex:'#3D4247'},{n:5,name:'Black',ral:'RAL 9005',hex:'#1A1A18'}] };
+var RB_CHAINS = { Metal:[{n:1,name:'Silver (standard)',hex:'#D0D0CF'},{n:2,name:'Steel',hex:'#C2C4C4'},{n:3,name:'Gun metal',hex:'#8A7F70'},{n:4,name:'Black',hex:'#1A1A18'}],
+  Plastic:[{n:1,name:'White',hex:'#F4F1E8'},{n:2,name:'Beige',hex:'#EADBC0'},{n:3,name:'Grey',hex:'#A39E9B'},{n:4,name:'Anthracite',hex:'#3D4247'},{n:5,name:'Black',hex:'#1A1A18'}] };
+var RBSUP = {};
+function cvType(l){ return l.cvType || 'Standard'; }
+function cvPalette(l){ return cvType(l)==='Plastic' ? 'Plastic' : 'Metal'; }
+function chType(l){ return l.chType || 'Metal'; }
+function rbPick(list, n){ for (var i=0;i<list.length;i++) if (list[i].n===n) return list[i]; return null; }
+function rbCoverTxt(l){ var t = cvType(l), c = rbPick(RB_COVERS[cvPalette(l)], l.cvCol||0); return (t==='Standard'?'standard':t.toLowerCase())+' covers'+(c?' '+c.name.toLowerCase():', colour as fabric'); }
+function rbChainTxt(l){ var c = rbPick(RB_CHAINS[chType(l)], l.chCol||0); return chType(l).toLowerCase()+' chain'+(c?' '+c.name.toLowerCase().replace(' (standard)',''):(chType(l)==='Metal'?' silver':', colour as fabric')); }
+function rbSwatches(k, list, cur, extraLabel){
+  return '<div class="sws"><button class="sw" data-k="'+k+'" data-v="0" aria-pressed="'+(!cur)+'"><i style="background:#E6E9ED"></i><b>'+extraLabel+'</b><small>Default</small></button>'+
+    list.map(function(c){ return '<button class="sw" data-k="'+k+'" data-v="'+c.n+'" aria-pressed="'+(cur===c.n)+'"><i style="background:'+c.hex+'"></i><b>'+c.n+' '+c.name+'</b><small>'+(c.ral||'')+'</small></button>'; }).join('')+'</div>';
+}
 function rbLoad(){
   return apiCall('rb_catalog', {}).then(function(c){
     if (!c || !c.fabrics || !c.operations) throw new Error('rb_catalog');
-    RBF = c.fabrics; var by = {};
+    RBF = c.fabrics; (c.supplements||[]).forEach(function(x){ RBSUP[x.id] = x; }); var by = {};
     c.operations.forEach(function(o){ var e = by[o.operation] || (by[o.operation] = { op:o.operation, tubes:[] }); if (e.tubes.indexOf(o.tube_mm)<0) e.tubes.push(o.tube_mm); });
     RBOPS = RB_OPORDER.filter(function(k){ return by[k]; }).map(function(k){ return by[k]; });
     RB_LOADED = true;
@@ -849,6 +864,7 @@ function rbValidate(l){
   if (isNaN(num(l.h))) miss.push('h');
   if (l.fabric && RB_LOADED && !rbFab(l.fabric)) err.push({ field:'fabric', msg:'Fabric '+l.fabric+' is not in the roller blind range.', fixes:[{ label:'Pick another fabric', ask:'fabric' }] });
   var q = Number(l.qty); if (!(q>=1) || q!==Math.floor(q)) err.push({ field:'qty', msg:'Quantity must be a whole number of 1 or more.' });
+  if ((l.op==='Fjærbetjening' || l.op==='Easy up') && cvType(l)==='Metal') err.push({ field:'cvType', msg:'Metal covers are not available for '+RB_OPLABEL[l.op].toLowerCase()+' (technical table). Use plastic covers.', fixes:[{ label:'Use plastic covers', set:{ cvType:'Plastic', cvCol:0 } }] });
   if (!miss.length && !err.length){ var c = RBCACHE[rbKey(l)];
     if (c && c.fail) err.push({ field:'w', msg:c.fail });
     else if (c && c.res && c.res.ok===false) c.res.errors.forEach(function(m){ Object.keys(RB_OPLABEL).forEach(function(k){ m = m.split(k).join(RB_OPLABEL[k]); }); err.push({ field:'w', msg:m }); }); }
@@ -870,9 +886,12 @@ function rbPrice(l){
   var qty = Number(l.qty)||1, key = rbKey(l), c = RBCACHE[key];
   if (!c) { rbFetch(l, key); return { pending:'Fetching price from the Royal API …', loading:true, qty:qty }; }
   if (c.fail || !c.res || !c.res.ok) return null;
-  var r = c.res, base = r.lines[0].amount, sup = r.total-base, w = num(l.w), h = num(l.h);
+  var r = c.res, lines = r.lines.slice(), tot = r.total, w = num(l.w), h = num(l.h), xs = null;
+  if (cvType(l)==='Plastic' && r.tube_mm!==65) xs = RBSUP[6]; else if (cvType(l)==='Metal' && r.tube_mm===65) xs = RBSUP[7];
+  if (xs && xs.amount!=null) { lines.push({ label:(xs.id===6?'Plastic brackets and covers, medium system':'Metal brackets and covers, large system'), amount:xs.amount }); tot += xs.amount; }
+  var base = r.lines[0].amount, sup = tot-base;
   var netBase = Math.round(base/(1+MARKET.vat)*(1-TERMS.product)), netMod = Math.round(sup/(1+MARKET.vat)*(1-TERMS.surcharge));
-  return { W:w, H:h, bw:Math.max(60, Math.ceil(w/10)*10), bh:Math.max(100, Math.ceil(h/10)*10), base:base, mod:sup, prof:0, retail:r.total, retailEx:Math.round(r.total/(1+MARKET.vat)), netBase:netBase, netMod:netMod, netProf:0, net:netBase+netMod, qty:qty, rb:r };
+  return { W:w, H:h, bw:Math.max(60, Math.ceil(w/10)*10), bh:Math.max(100, Math.ceil(h/10)*10), base:base, mod:sup, prof:0, retail:tot, retailEx:Math.round(tot/(1+MARKET.vat)), netBase:netBase, netMod:netMod, netProf:0, net:netBase+netMod, qty:qty, rb:r, lines:lines };
 }
 var _validate = validate, _price = price, _modelCode = modelCode, _lineSummary = lineSummary, _editorHtml = editorHtml, _renderFb = renderFb, _setField = setField, _normalize = normalize;
 validate = function(l){ return l.product==='roller' ? rbValidate(l) : _validate(l); };
@@ -885,14 +904,15 @@ lineSummary = function(l){
   if (l.fabric) bits.push('fabric '+l.fabric+(f?' ('+rbGroup(f)+')':''));
   if (!isNaN(w) && !isNaN(h)) bits.push(dec(w)+' × '+dec(h)+' cm');
   if (l.op) bits.push((RB_OPLABEL[l.op]||l.op).toLowerCase()+(l.op==='Elektrisk Motionblinds'?(l.eve?' (Eve)':''):''));
+  bits.push(rbCoverTxt(l)); if (l.op==='Kjedebetjening') bits.push(rbChainTxt(l));
   bits.push('qty '+l.qty); return bits.join(' · ');
 };
 setField = function(l,k,v){
   if (l.product!=='roller') return _setField(l,k,v);
-  l.note = ''; if (k==='eve') l.eve = (v==='Eve'); else { l[k] = v; if (k==='op' && v!=='Elektrisk Motionblinds') l.eve = false; }
+  l.note = ''; if (k==='eve') l.eve = (v==='Eve'); else if (k==='cvCol' || k==='chCol') l[k] = +v; else if (k==='cvType') { l.cvType = v; l.cvCol = 0; } else if (k==='chType') { l.chType = v; l.chCol = 0; } else { l[k] = v; if (k==='op' && v!=='Elektrisk Motionblinds') l.eve = false; }
 };
 function prodChanged(l){
-  if (l.product==='roller'){ l.op=''; l.eve=false; l.fabric=''; l.w=''; l.h=''; l.note=''; }
+  if (l.product==='roller'){ l.op=''; l.eve=false; l.cvType=''; l.cvCol=0; l.chType=''; l.chCol=0; l.fabric=''; l.w=''; l.h=''; l.note=''; }
   else { l.op='cord'; l.fabric=''; l.w=''; l.h=''; l.model=''; l.pleat = l.product==='pleated20' ? 20 : 0; }
 }
 function fabInput(l, items, bad){
@@ -914,7 +934,14 @@ function rbEditorBody(l){
   h += '<div class="stack" style="gap:12px">'+secH('C','Size',!has('w')&&!has('h')&&!bad('w'),v.miss.filter(function(k){return k==='w'||k==='h';}).length)+
     '<div class="frm">'+inp('w','e-w','Width (cm)',l.w,'decimal',bad('w'))+inp('h','e-h','Height (cm)',l.h,'decimal',bad('w'))+'</div>'+
     '<p class="sub">Enter the blind size (production size). Limits are checked per tube, operation and fabric.</p></div>';
-  h += '<div class="stack" style="gap:12px">'+secH('D','Quantity, discount and remark',!bad('qty'),0)+'<div class="frm">'+inp('qty','e-q','Quantity',l.qty,'numeric',bad('qty'))+inp('disc','e-disc','Discount requested (%)',l.disc,'decimal')+sel('discWhy','e-dw','Reason',DISC_REASONS,l.discWhy,'Select reason')+'</div>'+
+  var cvOpts = (l.op==='Fjærbetjening' || l.op==='Easy up') ? ['Plastic'] : ['Standard','Metal','Plastic'];
+  h += '<div class="stack" style="gap:12px">'+secH('D','Covers and brackets',!bad('cvType'),0)+'<div><div class="lbl" style="margin-bottom:6px">Cover type</div>'+seg('cvType',cvOpts,cvOpts.indexOf(cvType(l))>=0?cvType(l):'','Cover type')+'</div>'+
+    '<div class="sub">Standard: metal covers and brackets on the medium system, plastic on the large system. The colour follows the fabric unless you choose another. Plastic instead of metal on the medium system, and metal instead of plastic on the large system, change the price.</div>'+
+    '<div><div class="lbl" style="margin-bottom:6px">Cover colour</div>'+rbSwatches('cvCol', RB_COVERS[cvPalette(l)], l.cvCol||0, 'As fabric')+'</div></div>';
+  if (l.op==='Kjedebetjening') h += '<div class="stack" style="gap:12px">'+secH('E','Operating chain',true,0)+'<div><div class="lbl" style="margin-bottom:6px">Chain type</div>'+seg('chType',['Metal','Plastic'],chType(l),'Chain type')+'</div>'+
+    '<div class="sub">Metal chain in silver is standard. Other chain colours have no extra price.</div>'+
+    '<div><div class="lbl" style="margin-bottom:6px">Chain colour</div>'+rbSwatches('chCol', RB_CHAINS[chType(l)], l.chCol||0, chType(l)==='Metal'?'Silver (standard)':'As fabric')+'</div></div>';
+  h += '<div class="stack" style="gap:12px">'+secH('F','Quantity, discount and remark',!bad('qty'),0)+'<div class="frm">'+inp('qty','e-q','Quantity',l.qty,'numeric',bad('qty'))+inp('disc','e-disc','Discount requested (%)',l.disc,'decimal')+sel('discWhy','e-dw','Reason',DISC_REASONS,l.discWhy,'Select reason')+'</div>'+
     '<div class="field"><label for="e-rem">Remark to production (this line)</label><textarea id="e-rem" data-f="remark" rows="2">'+esc(l.remark)+'</textarea></div></div>';
   return h+'<div class="fb" id="ord-fb"></div></div></div>';
 }
@@ -927,7 +954,7 @@ function rbFb(l, el){
   if (r && r.warnings) r.warnings.forEach(function(w){ h += '<div class="note">'+esc(w)+'</div>'; });
   if (p && p.pending) h += '<div class="note">'+esc(p.pending)+'</div>';
   else if (p) {
-    var rows = p.rb.lines.map(function(x,i){ var a = Math.round(x.amount), n = Math.round(a/(1+MARKET.vat)*(1-(i===0?TERMS.product:TERMS.surcharge)));
+    var rows = p.lines.map(function(x,i){ var a = Math.round(x.amount), n = Math.round(a/(1+MARKET.vat)*(1-(i===0?TERMS.product:TERMS.surcharge)));
       return '<tr><td>'+esc(RB_SUPEN[x.label]||x.label)+'</td><td>'+fm(a)+'</td><td>'+fm(n)+'</td></tr>'; }).join('');
     h += '<div class="overflow"><table class="pt"><thead><tr><th>Item</th><th>Retail incl. VAT</th><th>Your net excl. VAT</th></tr></thead><tbody>'+rows+
       '<tr class="tot"><td>Per blind</td><td>'+fm(p.retail)+'</td><td>'+fm(p.net)+'</td></tr></tbody></table></div><div class="sub">The roller blind price list is treated as including VAT, like Dupli. To be confirmed.</div>';
