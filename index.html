@@ -443,7 +443,7 @@ var PROFILES = [
 var PRODUCTS = [
   { id:'dupli',    name:'Dupli 25 / 32 mm', note:'Light-transmitting, double pleat', live:true },
   { id:'pleated20',name:'Pleated 20 mm',    note:'Single pleat', live:false },
-  { id:'roller',   name:'Roller blinds',    note:'', live:false },
+  { id:'roller',   name:'Roller blinds',    note:'Medium and large system', live:true },
   { id:'wood',     name:'Wood venetians',   note:'', live:false },
   { id:'vertical', name:'Vertical blinds',  note:'', live:false }
 ];
@@ -811,6 +811,124 @@ function price(l){
   return { W:prodW(l), H:num(l.h), bw:c.bw, bh:c.bh, base:base, mod:mod, prof:prof, retail:retail, retailEx:Math.round(retail/(1+MARKET.vat)), netBase:netBase, netMod:netMod, netProf:netProf, net:net, qty:qty };
 }
 
+// ───────────── ROLLER BLINDS: rules and prices come from the Royal API (rb_* paths) ─────────────
+var RBF = [], RBOPS = [], RBCACHE = {}, RBBUSY = {}, RB_LOADED = false;
+var RB_OPLABEL = { 'Kjedebetjening':'Chain', 'Fjærbetjening':'Spring', 'Easy up':'Easy up', 'Elektrisk Motionblinds':'Electric Motionblinds', 'Elektrisk 12V RTS':'Electric 12V RTS (rechargeable)', 'Elektrisk 230V':'Electric 230V RTS' };
+var RB_OPORDER = ['Kjedebetjening','Fjærbetjening','Easy up','Elektrisk Motionblinds','Elektrisk 12V RTS','Elektrisk 230V'];
+var RB_SUPEN = { '230 V RTS (ekskl. betjening)':'Somfy 230 V RTS motor (excl. controls)', 'Motionblinds Eve medium system':'Motionblinds Eve, medium system', 'Motionblinds Eve large system':'Motionblinds Eve, large system' };
+function rbLoad(){
+  return apiCall('rb_catalog', {}).then(function(c){
+    if (!c || !c.fabrics || !c.operations) throw new Error('rb_catalog');
+    RBF = c.fabrics; var by = {};
+    c.operations.forEach(function(o){ var e = by[o.operation] || (by[o.operation] = { op:o.operation, tubes:[] }); if (e.tubes.indexOf(o.tube_mm)<0) e.tubes.push(o.tube_mm); });
+    RBOPS = RB_OPORDER.filter(function(k){ return by[k]; }).map(function(k){ return by[k]; });
+    RB_LOADED = true;
+  });
+}
+function rbFab(id){ for (var i=0;i<RBF.length;i++) if (RBF[i].design_number===String(id)) return RBF[i]; return null; }
+function rbGroup(f){ return f.price_group==='Basic' ? 'Basic' : 'Group '+f.price_group; }
+function fabricAny(l){ if (l.product==='roller'){ var f = rbFab(l.fabric); return f ? { id:f.design_number, label:rbGroup(f), colour:f.description, group:f.price_group } : null; } return fabricById(l.fabric); }
+function pleatTxt(l){ return l.product==='roller' ? (RB_OPLABEL[l.op]||'roller blind') : l.pleat+' mm'; }
+function profTxt(l){ if (l.product!=='roller') return PROFILES[l.profile-1].name; var c = RBCACHE[rbKey(l)]; return c && c.res && c.res.tube_mm ? 'tube Ø'+c.res.tube_mm+' mm' : 'tube chosen by size'; }
+function rbKey(l){ return [l.fabric, num(l.w), num(l.h), l.op, l.eve?1:0].join('|'); }
+function rbReq(l){ return { design_number:String(l.fabric), width:num(l.w), height:num(l.h), operation:l.op, eve:!!l.eve }; }
+function rbValidate(l){
+  var miss=[], err=[];
+  if (!RB_LOADED) err.push({ field:'fabric', msg:'The roller blind rules have not been loaded from the Royal API. Reload the page.' });
+  if (!l.fabric) miss.push('fabric');
+  if (!l.op) miss.push('rbop');
+  if (isNaN(num(l.w))) miss.push('w');
+  if (isNaN(num(l.h))) miss.push('h');
+  if (l.fabric && RB_LOADED && !rbFab(l.fabric)) err.push({ field:'fabric', msg:'Fabric '+l.fabric+' is not in the roller blind range.', fixes:[{ label:'Pick another fabric', ask:'fabric' }] });
+  var q = Number(l.qty); if (!(q>=1) || q!==Math.floor(q)) err.push({ field:'qty', msg:'Quantity must be a whole number of 1 or more.' });
+  if (!miss.length && !err.length){ var c = RBCACHE[rbKey(l)];
+    if (c && c.fail) err.push({ field:'w', msg:c.fail });
+    else if (c && c.res && c.res.ok===false) c.res.errors.forEach(function(m){ Object.keys(RB_OPLABEL).forEach(function(k){ m = m.split(k).join(RB_OPLABEL[k]); }); err.push({ field:'w', msg:m }); }); }
+  return { miss:miss, err:err, ok:(!miss.length && !err.length) };
+}
+function rbFetch(l, key){
+  if (RBBUSY[key]) return; RBBUSY[key] = 1;
+  setTimeout(function(){
+    if (rbKey(l)!==key) { delete RBBUSY[key]; onPrice(); return; }
+    apiCall('rb_price', rbReq(l)).then(function(r){
+      delete RBBUSY[key];
+      if (r && r.errors) RBCACHE[key] = { res:r }; else RBCACHE[key] = { fail:'Royal API: the price service did not return a result.' };
+      onPrice();
+    }).catch(function(){ delete RBBUSY[key]; RBCACHE[key] = { fail:'Could not reach the price service. Change the line or reload to try again.' }; onPrice(); });
+  }, 150);
+}
+function rbPrice(l){
+  var v = validate(l); if (!v.ok) return null;
+  var qty = Number(l.qty)||1, key = rbKey(l), c = RBCACHE[key];
+  if (!c) { rbFetch(l, key); return { pending:'Fetching price from the Royal API …', loading:true, qty:qty }; }
+  if (c.fail || !c.res || !c.res.ok) return null;
+  var r = c.res, base = r.lines[0].amount, sup = r.total-base, w = num(l.w), h = num(l.h);
+  var netBase = Math.round(base/(1+MARKET.vat)*(1-TERMS.product)), netMod = Math.round(sup/(1+MARKET.vat)*(1-TERMS.surcharge));
+  return { W:w, H:h, bw:Math.max(60, Math.ceil(w/10)*10), bh:Math.max(100, Math.ceil(h/10)*10), base:base, mod:sup, prof:0, retail:r.total, retailEx:Math.round(r.total/(1+MARKET.vat)), netBase:netBase, netMod:netMod, netProf:0, net:netBase+netMod, qty:qty, rb:r };
+}
+var _validate = validate, _price = price, _modelCode = modelCode, _lineSummary = lineSummary, _editorHtml = editorHtml, _renderFb = renderFb, _setField = setField, _normalize = normalize;
+validate = function(l){ return l.product==='roller' ? rbValidate(l) : _validate(l); };
+price = function(l){ return l.product==='roller' ? rbPrice(l) : _price(l); };
+normalize = function(l){ if (l.product==='roller') return; return _normalize(l); };
+modelCode = function(l){ if (l.product==='roller'){ var c = RBCACHE[rbKey(l)]; return c && c.res && c.res.model ? c.res.model : 'Roller blind'; } return _modelCode(l); };
+lineSummary = function(l){
+  if (l.product!=='roller') return _lineSummary(l);
+  var bits = ['Roller blind'], f = rbFab(l.fabric), w = num(l.w), h = num(l.h);
+  if (l.fabric) bits.push('fabric '+l.fabric+(f?' ('+rbGroup(f)+')':''));
+  if (!isNaN(w) && !isNaN(h)) bits.push(dec(w)+' × '+dec(h)+' cm');
+  if (l.op) bits.push((RB_OPLABEL[l.op]||l.op).toLowerCase()+(l.op==='Elektrisk Motionblinds'?(l.eve?' (Eve)':''):''));
+  bits.push('qty '+l.qty); return bits.join(' · ');
+};
+setField = function(l,k,v){
+  if (l.product!=='roller') return _setField(l,k,v);
+  l.note = ''; if (k==='eve') l.eve = (v==='Eve'); else { l[k] = v; if (k==='op' && v!=='Elektrisk Motionblinds') l.eve = false; }
+};
+function prodChanged(l){
+  if (l.product==='roller'){ l.op=''; l.eve=false; l.fabric=''; l.w=''; l.h=''; l.note=''; }
+  else { l.op='cord'; l.fabric=''; l.w=''; l.h=''; }
+}
+function fabInput(l, items, bad){
+  return '<div class="field'+(bad?' bad':'')+'"><label for="e-fab">Design number</label><input id="e-fab" data-fab="1" list="fablist" autocomplete="off" placeholder="Type a design number or colour, or open the list" value="'+esc(l.fabric||'')+'" onfocus="this.dataset.v=this.value;this.value=\'\'" onblur="if(!this.value)this.value=this.dataset.v||\'\'">'+
+    '<datalist id="fablist">'+items.map(function(i){ return '<option value="'+esc(i.id)+'" label="'+esc(i.text)+'"></option>'; }).join('')+'</datalist></div>';
+}
+function rbEditorBody(l){
+  var v = validate(l), has = function(k){ return v.miss.indexOf(k)>=0; }, bad = function(f){ return v.err.some(function(e){ return e.field===f; }); };
+  var f = rbFab(l.fabric), items = RBF.map(function(x){ return { id:x.design_number, text:rbGroup(x)+' · '+x.description+' · roll width '+x.width+' cm' }; });
+  var h = '<div class="prog">'+[['Fabric',['fabric']],['Operation',['rbop']],['Size',['w','h']]].map(function(s){ var m = s[1].filter(has).length; return '<span class="pill '+(m?'warn':'good')+'">'+(m?'':'✓ ')+s[0]+(m?' · '+m+' needed':'')+'</span>'; }).join('')+'</div>';
+  h += '<div class="stepBox"><div class="secH"><span class="secT">Step 2</span><b>Configure</b></div><div class="stack" style="gap:26px">';
+  h += inp('marking','e-mark','Room or marking (max 15 characters)',l.marking,'text',false,15);
+  h += '<div class="stack" style="gap:12px">'+secH('A','Fabric',!has('fabric')&&!bad('fabric'),has('fabric')?1:0)+fabInput(l, items, bad('fabric'))+
+    (f?'<div class="sub">'+f.design_number+' · '+rbGroup(f)+' · '+esc(f.description)+' · roll width '+f.width+' cm</div>':'')+'</div>';
+  var ops = RBOPS.map(function(o){ return '<button class="opt" data-k="op" data-v="'+esc(o.op)+'" aria-pressed="'+(l.op===o.op)+'"><b>'+esc(RB_OPLABEL[o.op]||o.op)+'</b><span>Tube '+o.tubes.sort(function(a,b){return a-b;}).map(function(t){ return 'Ø'+t; }).join(' / ')+'</span></button>'; }).join('');
+  h += '<div class="stack" style="gap:12px">'+secH('B','Operation',!has('rbop'),has('rbop')?1:0)+'<div class="opts">'+ops+'</div>';
+  if (l.op==='Elektrisk Motionblinds') h += '<div><div class="lbl" style="margin-bottom:6px">Motionblinds version</div>'+seg('eve',['Standard','Eve'],l.eve?'Eve':'Standard','Motionblinds version')+'</div>';
+  h += '<div class="sub">The tube (Ø39, Ø50 or Ø65 mm) and the system (medium or large) are chosen automatically from the size.</div></div>';
+  h += '<div class="stack" style="gap:12px">'+secH('C','Size',!has('w')&&!has('h')&&!bad('w'),v.miss.filter(function(k){return k==='w'||k==='h';}).length)+
+    '<div class="frm">'+inp('w','e-w','Width (cm)',l.w,'decimal',bad('w'))+inp('h','e-h','Height (cm)',l.h,'decimal',bad('w'))+'</div>'+
+    '<p class="sub">Enter the blind size (production size). Limits are checked per tube, operation and fabric.</p></div>';
+  h += '<div class="stack" style="gap:12px">'+secH('D','Quantity, discount and remark',!bad('qty'),0)+'<div class="frm">'+inp('qty','e-q','Quantity',l.qty,'numeric',bad('qty'))+inp('disc','e-disc','Discount requested (%)',l.disc,'decimal')+sel('discWhy','e-dw','Reason',DISC_REASONS,l.discWhy,'Select reason')+'</div>'+
+    '<div class="field"><label for="e-rem">Remark to production (this line)</label><textarea id="e-rem" data-f="remark" rows="2">'+esc(l.remark)+'</textarea></div></div>';
+  return h+'<div class="fb" id="ord-fb"></div></div></div>';
+}
+function rbFb(l, el){
+  var v = validate(l), p = price(l), h = '';
+  if (v.err.length) h += '<div class="errbox">'+v.err.map(function(e,ei){ return '<div>▲ '+esc(e.msg)+'</div>'+(e.fixes?'<div class="fixes">'+e.fixes.map(function(fx,fi){ return '<button data-fix="'+ei+':'+fi+'">'+fx.label+'</button>'; }).join('')+'</div>':''); }).join('')+'</div>';
+  if (v.miss.length) h += '<div>'+pill('Still needed','warn')+' <span class="sub">'+missingText(v)+'</span></div>';
+  var c = RBCACHE[rbKey(l)], r = c && c.res;
+  if (r && r.tube_mm) h += '<div class="sub">Tube <b>Ø'+r.tube_mm+' mm</b>'+(r.model?', <b>'+r.model+'</b>':'')+(r.orientation?', fabric '+(r.orientation==='std'?'standard':'turned'):'')+(r.limits?'. Production size minus fabric size: '+(r.limits.diff_metal!=null?dec(r.limits.diff_metal)+' cm (metal covers), ':'')+(r.limits.diff_plastic!=null?dec(r.limits.diff_plastic)+' cm (plastic covers)':'')+'.':'.')+'</div>';
+  if (r && r.warnings) r.warnings.forEach(function(w){ h += '<div class="note">'+esc(w)+'</div>'; });
+  if (p && p.pending) h += '<div class="note">'+esc(p.pending)+'</div>';
+  else if (p) {
+    var rows = p.rb.lines.map(function(x,i){ var a = Math.round(x.amount), n = Math.round(a/(1+MARKET.vat)*(1-(i===0?TERMS.product:TERMS.surcharge)));
+      return '<tr><td>'+esc(RB_SUPEN[x.label]||x.label)+'</td><td>'+fm(a)+'</td><td>'+fm(n)+'</td></tr>'; }).join('');
+    h += '<div class="overflow"><table class="pt"><thead><tr><th>Item</th><th>Retail incl. VAT</th><th>Your net excl. VAT</th></tr></thead><tbody>'+rows+
+      '<tr class="tot"><td>Per blind</td><td>'+fm(p.retail)+'</td><td>'+fm(p.net)+'</td></tr></tbody></table></div><div class="sub">The roller blind price list is treated as including VAT, like Dupli. To be confirmed.</div>';
+  }
+  el.innerHTML = h || '<div class="sub">Fill in the fields. The price shows when the line is complete.</div>';
+}
+editorHtml = function(l){ return _editorHtml(l); };
+renderFb = function(){ var l = lineById(ORDER.sel), el = $('ord-fb'); if (!l || !el) return; if (l.product==='roller') return rbFb(l, el); return _renderFb(); };
+
 var TODAY = new Date(Date.UTC(2026, 10, 24));
 var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov'];
 var CUR_MONTH = 10;
@@ -1013,7 +1131,7 @@ function lineSummary(l){
   return bits.join(' · ');
 }
 function missingText(v){
-  var names={product:'product',model:'model',fabric:'fabric',pleat:'pleat width',mtype:'measure type',w:'width',h:'height',profile:'profile colour',gripType:'operation type',side:'operation side'};
+  var names={product:'product',model:'model',fabric:'fabric',pleat:'pleat width',mtype:'measure type',w:'width',h:'height',profile:'profile colour',gripType:'operation type',side:'operation side',rbop:'operation'};
   return v.miss.map(function(k){return names[k];}).join(', ');
 }
 function renderOrder(){
@@ -1050,13 +1168,14 @@ function editorHtml(l){
   /* step 1 */
   h+='<div class="stepBox"><div class="secH"><span class="secT">Step 1</span><b>Product</b></div>';
   if (prodDone && !state.changeProd){
-    h+='<div class="lrow" style="grid-template-columns:minmax(0,1fr) auto;align-items:center"><div><b>Dupli 25 / 32 mm</b><div class="s">Rectangular windows</div></div><button class="btn ghost small" data-chprod="1">Change</button></div>';
+    h+='<div class="lrow" style="grid-template-columns:minmax(0,1fr) auto;align-items:center"><div><b>'+PRODUCTS.filter(function(p){return p.id===l.product;})[0].name+'</b><div class="s">Rectangular windows</div></div><button class="btn ghost small" data-chprod="1">Change</button></div>';
   } else {
     h+='<div class="lbl" style="margin-bottom:6px">Window type</div><div class="opts" style="margin-bottom:14px">'+WINDOW_TYPES.map(function(w){ return '<button class="opt" '+(w.live?'data-k="winType" data-v="'+w.id+'" aria-pressed="'+(l.winType===w.id)+'"':'disabled aria-pressed="false" style="opacity:.55;cursor:not-allowed"')+'><b>'+w.name+'</b>'+(w.live?'':'<span>Not in this test</span>')+'</button>'; }).join('')+'</div>';
     h+='<div class="lbl" style="margin-bottom:6px">Product</div><div class="opts">'+PRODUCTS.map(function(p){ return '<button class="opt" '+(p.live?'data-prod="'+p.id+'" aria-pressed="'+(l.product===p.id)+'"':'disabled aria-pressed="false" style="opacity:.55;cursor:not-allowed"')+'><b>'+p.name+'</b><span>'+(p.live?p.note:'Not in this test')+'</span></button>'; }).join('')+'</div>';
   }
   h+='</div>';
   if (!prodDone){ return h+'<p class="sub">Choose Dupli to continue. The other products use the same flow but are not part of this test.</p></div>'; }
+  if (l.product==='roller') return h+rbEditorBody(l)+'</div>';
   /* progress */
   var secs=[['Fabric',['fabric','pleat']],['Model',['model']],['Size',['mtype','w','h']],['Operation',['gripType','side']],['Finish',['profile']]];
   h+='<div class="prog">'+secs.map(function(s){ var m=s[1].filter(has).length; return '<span class="pill '+(m?'warn':'good')+'">'+(m?'':'✓ ')+s[0]+(m?' · '+m+' needed':'')+'</span>'; }).join('')+'</div>';
@@ -1067,7 +1186,7 @@ function editorHtml(l){
   var fcur=l.fabric?fabricById(l.fabric):null;
   h+='<div class="stack" style="gap:12px">'+secH('A','Fabric',!has('fabric')&&!has('pleat')&&!bad('fabric')&&!bad('pleat'),v.miss.filter(function(k){return k==='fabric'||k==='pleat';}).length)+
     '<div><div class="lbl" style="margin-bottom:6px">Pleat width</div>'+seg('pleat',['25 mm','32 mm'],l.pleat?l.pleat+' mm':'','Pleat width')+'</div>'+
-    '<div class="field'+(bad('fabric')||bad('pleat')?' bad':'')+'"><label for="e-fab">Design number</label><select id="e-fab" data-f="fabric"><option value="">Select fabric</option>'+FABRICS.map(function(f){ return '<option value="'+f.id+'"'+(l.fabric===f.id?' selected':'')+'>'+fabricLabel(f)+'</option>'; }).join('')+'</select></div>'+
+    ''+fabInput(l, FABRICS.map(function(f){ return { id:f.id, text:fabricLabel(f) }; }), bad('fabric')||bad('pleat'))+''+
     (fcur?'<div class="sub">'+fcur.id+' · fabric group '+fcur.group+' · '+fcur.colour+' · '+fcur.material+' · available in '+fcur.sizes.join(' and ')+' mm</div>':'')+'</div>';
   /* B model + operation */
   var models=Object.keys(MODELS).map(function(k){ var m=MODELS[k]; return '<button class="opt" data-k="model" data-v="'+k+'" aria-pressed="'+(l.model===k)+'"><b>'+k+'</b><span>'+m.name+'</span><span>'+(m.surcharge?'Surcharge '+fm(m.surcharge):'No surcharge')+'</span><span>W '+m.minW+'–'+m.maxW+' · H '+m.minH+'–'+m.maxH+' cm</span></button>'; }).join('');
@@ -1165,8 +1284,8 @@ function renderSide(){
 }
 function renderReview(){
   var t=orderTotals(), st=ORDER.stage, no=ORDER.no||'(assigned at first approval)';
-  var rows=ORDER.lines.map(function(l,i){ var p=price(l), pp=p.pending; var f=fabricById(l.fabric); var W0=prodW(l), H0=num(l.h);
-    return '<tr><td>'+(i+1)+'</td><td style="text-align:left">'+esc(l.marking)+'<br><span class="sub">'+modelCode(l)+' · '+l.pleat+' mm · '+PROFILES[l.profile-1].name+'</span><br><span class="sub">'+esc(lineSummary(l).split(' · ').slice(-2).join(' · '))+'</span>'+(l.remark?'<br><span class="sub">Information: '+esc(l.remark)+'</span>':'')+(l.disc?'<br><span class="sub">Discount requested '+esc(l.disc)+' % ('+esc(l.discWhy||'no reason')+') · for control</span>':'')+'</td><td style="text-align:left">'+l.fabric+'<br><span class="sub">'+f.label+'</span></td><td>'+(l.mtype==='frame'?'Frame '+dec(num(l.w))+' × '+dec(num(l.h))+'<br><span class="sub">Production '+dec(W0)+' × '+dec(H0)+'</span>':'Production '+dec(W0)+' × '+dec(H0))+'</td><td>'+p.qty+'</td><td>'+(pp?'Price pending':fm(p.net*p.qty))+'</td></tr>'; }).join('');
+  var rows=ORDER.lines.map(function(l,i){ var p=price(l), pp=p.pending; var f=fabricAny(l); var W0=prodW(l), H0=num(l.h);
+    return '<tr><td>'+(i+1)+'</td><td style="text-align:left">'+esc(l.marking)+'<br><span class="sub">'+modelCode(l)+' · '+pleatTxt(l)+' · '+profTxt(l)+'</span><br><span class="sub">'+esc(lineSummary(l).split(' · ').slice(-2).join(' · '))+'</span>'+(l.remark?'<br><span class="sub">Information: '+esc(l.remark)+'</span>':'')+(l.disc?'<br><span class="sub">Discount requested '+esc(l.disc)+' % ('+esc(l.discWhy||'no reason')+') · for control</span>':'')+'</td><td style="text-align:left">'+l.fabric+'<br><span class="sub">'+f.label+'</span></td><td>'+(l.mtype==='frame'?'Frame '+dec(num(l.w))+' × '+dec(num(l.h))+'<br><span class="sub">Production '+dec(W0)+' × '+dec(H0)+'</span>':'Production '+dec(W0)+' × '+dec(H0))+'</td><td>'+p.qty+'</td><td>'+(pp?'Price pending':fm(p.net*p.qty))+'</td></tr>'; }).join('');
   $('rev-doc').innerHTML='<div class="card-h"><h2>Order summary</h2><span class="sub">Order no. '+no+' · 24 Nov 2026</span></div>'+
     '<div class="frm" style="font-size:14px"><div><div class="lbl">Customer</div>Example customer</div><div><div class="lbl">Seller</div>'+DEALER.name+' ('+DEALER.contact+')</div><div><div class="lbl">Checked by</div>'+DEALER.contact+'</div></div>'+
     '<div class="overflow"><table class="pt" style="min-width:560px"><thead><tr><th>#</th><th style="text-align:left">Marking</th><th style="text-align:left">Fabric</th><th>Size (cm)</th><th>Qty</th><th>Net excl. VAT</th></tr></thead><tbody>'+rows+
@@ -1240,7 +1359,7 @@ function offerMsg(){ var o=ORDER.offer; return o.msg || ('Hello,\n\nThank you fo
 function renderOfferEditor(){
   var o=ORDER.offer, c=offerCalc();
   var lines=c.rows.map(function(r,i){ var l=r.line;
-    return '<div class="xrow2"><div style="min-width:0"><b>#'+(i+1)+' '+esc(l.marking)+'</b><div class="sub">'+esc(modelCode(l))+' · '+l.pleat+' mm · qty '+r.qty+'</div></div>'+
+    return '<div class="xrow2"><div style="min-width:0"><b>#'+(i+1)+' '+esc(l.marking)+'</b><div class="sub">'+esc(modelCode(l))+' · '+pleatTxt(l)+' · qty '+r.qty+'</div></div>'+
       '<div class="field"><label for="ov-'+l.id+'">Customer price each, incl. VAT</label><input id="ov-'+l.id+'" data-ov="'+l.id+'" inputmode="decimal" value="'+esc(o.over[l.id]!=null?o.over[l.id]:'')+'" placeholder="'+(isNaN(r.suggested)?'Enter a price':fnum(r.suggested))+'"></div></div>'; }).join('');
   var ex=o.extras.map(function(x,i){
     var pct = x.kind!=='amount';
@@ -1286,8 +1405,8 @@ function emailSubject(){ return 'Offer from '+DEALER.name; }
 function smsText(){ var c=offerCalc(); return 'Hello '+ORDER.offer.custName.split(' ')[0]+', here is your offer from '+DEALER.name+': '+fm(c.total)+' incl. VAT, valid until '+offerValidUntil()+'. View it: https://example.invalid/offer/'+(ORDER.offer.no||'Q-new')+' (demo link)'; }
 function renderOfferPreview(){
   var o=ORDER.offer, c=offerCalc();
-  var rows=c.rows.map(function(r){ var l=r.line, f=fabricById(l.fabric);
-    return '<tr><td style="text-align:left">'+esc(l.marking)+'<br><span class="sub">'+modelCode(l)+' · '+l.pleat+' mm · '+(f?f.id+', '+f.colour.toLowerCase():'')+' · '+PROFILES[l.profile-1].name.toLowerCase()+' profile</span></td><td>'+dec(prodW(l))+' × '+dec(num(l.h))+'</td><td>'+r.qty+'</td><td>'+(isNaN(r.amount)?'On request':fm(r.amount))+'</td></tr>'; }).join('');
+  var rows=c.rows.map(function(r){ var l=r.line, f=fabricAny(l);
+    return '<tr><td style="text-align:left">'+esc(l.marking)+'<br><span class="sub">'+modelCode(l)+' · '+pleatTxt(l)+' · '+(f?f.id+', '+f.colour.toLowerCase():'')+' · '+profTxt(l).toLowerCase()+(l.product==='roller'?'':' profile')+'</span></td><td>'+dec(prodW(l))+' × '+dec(num(l.h))+'</td><td>'+r.qty+'</td><td>'+(isNaN(r.amount)?'On request':fm(r.amount))+'</td></tr>'; }).join('');
   var exr=c.extras.filter(function(e){ return e.x.desc || !isNaN(e.amount); }).map(function(e){ return '<tr><td style="text-align:left">'+esc(e.label)+'</td><td></td><td>'+esc(e.qty)+'</td><td>'+(isNaN(e.amount)?'':(e.amount<0?'−':'')+fm(Math.abs(e.amount)))+'</td></tr>'; }).join('');
   $('off-prev').innerHTML='<div class="paper">'+
     '<div class="ph"><div>'+(o.logo?'<img class="plogo" src="'+o.logo+'" alt="'+esc(DEALER.name)+' logo">':'<div class="pname">'+esc(DEALER.name)+'</div>')+'<div class="sub">'+esc(DEALER.contact)+(o.dealerPhone?' · '+esc(o.dealerPhone):'')+(o.dealerEmail?' · '+esc(o.dealerEmail):'')+'</div></div>'+
@@ -1567,7 +1686,7 @@ function bind(){
   $('ord-method').addEventListener('click',function(e){
     var ex=e.target.closest('[data-ex]'); if (ex){ openChat(true); ask(EXAMPLES[+ex.getAttribute('data-ex')].p); return; }
     if (e.target.id==='open-chat'){ openChat(true); return; }
-    var pr=e.target.closest('[data-prod]'); if (pr){ var lp=lineById(ORDER.sel); if(lp){ lp.product=pr.getAttribute('data-prod'); lp.winType='rect'; state.changeProd=false; touch(true); } return; }
+    var pr=e.target.closest('[data-prod]'); if (pr){ var lp=lineById(ORDER.sel); if(lp){ var np=pr.getAttribute('data-prod'); if (lp.product!==np){ lp.product=np; prodChanged(lp); } lp.winType='rect'; state.changeProd=false; touch(true); } return; }
     if (e.target.closest('[data-chprod]')){ state.changeProd=true; touch(true); return; }
     var st=e.target.closest('[data-k]'); if (st){ var l=lineById(ORDER.sel); if(l){ setField(l, st.getAttribute('data-k'), st.getAttribute('data-v')); touch(true); } return; }
     var fx=e.target.closest('[data-fix]'); if (fx){ var l2=lineById(ORDER.sel), ij=fx.getAttribute('data-fix').split(':'); var er=validate(l2).err[+ij[0]]; if (er && er.fixes) applyFix(er.fixes[+ij[1]]); }
@@ -1578,6 +1697,7 @@ function bind(){
     l[f]=e.target.value; touch(false);
   });
   $('ord-method').addEventListener('change',function(e){
+    if (e.target.getAttribute('data-fab')!==null){ var lf=lineById(ORDER.sel); var val=e.target.value.trim(); if (lf && val && val!==lf.fabric){ setField(lf,'fabric',val); touch(true); } return; }
     var f=e.target.getAttribute('data-f'); if(!f||e.target.tagName!=='SELECT') return; var l=lineById(ORDER.sel); if(!l) return;
     setField(l, f, e.target.value); touch(true);
   });
@@ -1634,7 +1754,7 @@ function bind(){
   bind();
   var btn = document.querySelector('#login-form button[type=submit]'), note = document.querySelector('#login-form .demo-note');
   btn.disabled = true; btn.textContent = 'Loading rules and fabrics …';
-  loadCatalog().then(function(){ btn.disabled = false; btn.textContent = 'Sign in'; note.textContent = 'Beta demo. No real sign-in. Dashboard figures are example data. Order rules, fabrics and prices come from the Royal API ('+API.version+').'; })
+  loadCatalog().then(function(){ return rbLoad().catch(function(){ if (window.console) console.warn('Roller blind rules could not be loaded'); }); }).then(function(){ btn.disabled = false; btn.textContent = 'Sign in'; note.textContent = 'Beta demo. No real sign-in. Dashboard figures are example data. Order rules, fabrics and prices come from the Royal API ('+API.version+').'; })
   .catch(function(){ btn.textContent = 'Could not load the rules'; note.textContent = 'The Royal API did not answer. Reload the page to try again.'; });
 })();
 </script>
