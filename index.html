@@ -454,7 +454,8 @@ var PRODUCTS = [
 var WINDOW_TYPES = [ { id:'rect', name:'Rectangular windows', live:true }, { id:'roof', name:'Roof window', live:false }, { id:'special', name:'Special window', live:false } ];
 // Operation per model, as seen in WoonTotaal: A_10 + O = AO10, A_20 + O = AO20, B_24 + B = BB24, A_10 + E (motor) = AE10.
 var MOTORISATIONS = ['12V RTS','MotionBlinds','Rechargeable RTS','24V WT','Eve MotionBlinds'];
-var MOTOR_FIELDS = { '12V RTS':['psu','phone','remote','ext','tsens','ssens','wall'], 'MotionBlinds':['phone','remote'] };   // other motorisations: fields not seen yet
+var MOTOR_FIELDS = { '12V RTS':['psu','phone','remote','ext','tsens','ssens','wall'], 'MotionBlinds':['phone','remote'], 'Motionblinds':['phone','remote'], 'Somfy':[] };
+var AE_MODELS = ['AE10G','AE20G'];   // other motorisations: fields not seen yet
 var SPECIALS = ['No','TrueFit (A2)','TrueFit (M)','Sticking on the glass (A3)'];
 var MOUNTINGS = ['Ceiling (in window frame)','Combi bracket'];   // values seen so far, full list not loaded
 var DISC_REASONS = ['Wrong measurement','Agreed with customer service','Campaign','Other'];   // example reasons, to be confirmed
@@ -486,8 +487,9 @@ function normalize(l){
 function setOp(l, op){
   var was=l.op; l.op=op;
   if (op==='motor'){
-    l.opLen=31; l.child=''; l.motor=l.motor||'12V RTS'; l.psu=l.psu||'12V battery LI-ION White'; l.phone=l.phone||'No'; l.remote=l.remote||'15-channel black';
-    l.note='Motor chosen: operation length set to 31 cm and child safety removed. Operation side is now required.';
+    if (l.model==='AO10') l.model='AE10G'; else if (l.model==='AO20') l.model='AE20G';
+    l.opLen=31; l.child=''; l.motor=l.motor||'';
+    l.note='Motor chosen: the model is '+(l.model||'AE')+'. Operation length is set to 31 cm and child safety is removed. Choose Motionblinds or Somfy and the operation side.';
   } else if (was==='motor'){
     l.opLen=80; l.child='Yes'; l.motor=''; l.psu=''; l.phone=''; l.remote=''; l.ext=''; l.tsens=''; l.ssens=''; l.wall=''; l.side='';
     l.note='Motor removed: operation length is back to 80 cm and child safety to Yes.';
@@ -495,7 +497,7 @@ function setOp(l, op){
 }
 function modelCode(l){
   if (!l.model) return '';
-  if (l.op==='motor') return l.model==='AO10' ? 'AE10' : l.model+'+motor';
+  if (l.op==='motor') return AE_MODELS.indexOf(l.model)>=0 ? l.model : l.model+'+motor';
   if (l.model==='BB24' && l.special==='Sticking on the glass (A3)') return 'BB24A3';
   return l.model;
 }
@@ -763,8 +765,10 @@ function validate(l){
     }
   }
   if (l.model==='BB24' && l.op==='grip' && l.special!=='Sticking on the glass (A3)' && !l.gripType) miss.push('gripType');
+  if (AE_MODELS.indexOf(l.model)>=0 && l.op!=='motor') l.op='motor';
   if (l.op==='motor') {
-    if (l.model && l.model!=='AO10') err.push({ field:'op', msg:'Motor was only seen with AO10 (model code AE10). '+l.model+' with motor is not in this test.', fixes:[{label:'Use AO10', set:{model:'AO10'}},{label:'Remove motor', set:{op:'cord'}}] });
+    if (l.model && AE_MODELS.indexOf(l.model)<0) err.push({ field:'op', msg:'Motor is only available on the AE models (AE10G and AE20G), not on '+l.model+'.', fixes:[{label:'Use AE10G', set:{model:'AE10G'}},{label:'Remove motor', set:{op:'cord'}}] });
+    if (!l.motor) miss.push('motor');
     if (!l.side) miss.push('side');
   }
   var q = Number(l.qty); if (!(q>=1) || q!==Math.floor(q)) err.push({ field:'qty', msg:'Quantity must be a whole number of 1 or more.' });
@@ -808,7 +812,6 @@ function fetchPrice(l, key){
 function price(l){
   var v = validate(l); if (!v.ok) return null;
   var qty = Number(l.qty)||1;
-  if (l.op==='motor') return { pending:'Motor models (AE10) are not priced in this test: the model surcharge for the motor version is not loaded.', qty:qty };
   if (l.special && l.special!=='No') return { pending:'The surcharge for '+l.special+' is not loaded. Not priced in this test.', qty:qty };
   var key = priceKeyOf(l), c = PCACHE[key];
   if (!c) { fetchPrice(l, key); return { pending:'Fetching price from the Royal API …', loading:true, qty:qty }; }
@@ -1166,7 +1169,7 @@ function lineSummary(l){
   return bits.join(' · ');
 }
 function missingText(v){
-  var names={product:'product',model:'model',fabric:'fabric',pleat:'pleat width',mtype:'measure type',w:'width',h:'height',profile:'profile colour',gripType:'operation type',side:'operation side',rbop:'operation'};
+  var names={product:'product',model:'model',fabric:'fabric',pleat:'pleat width',mtype:'measure type',w:'width',h:'height',profile:'profile colour',gripType:'operation type',side:'operation side',rbop:'operation',motor:'motor brand'};
   return v.miss.map(function(k){return names[k];}).join(', ');
 }
 function renderOrder(){
@@ -1227,7 +1230,7 @@ function editorHtml(l){
   var models=modelsFor(l).map(function(k){ var m=MODELS[k], rg=rangeFor(k,l); return '<button class="opt" data-k="model" data-v="'+k+'" aria-pressed="'+(l.model===k)+'"><b>'+k+'</b><span>'+m.name+'</span><span>'+(m.surcharge?'Surcharge '+fm(m.surcharge):'No surcharge')+'</span><span>W '+rg[0]+'–'+rg[1]+' · H '+rg[2]+'–'+rg[3]+' cm</span></button>'; }).join('');
   h+='<div class="stack" style="gap:12px">'+secH('B','Model and operation',!has('model'),has('model')?1:0)+'<div class="opts">'+models+'</div>';
   if (l.model){
-    h+='<div><div class="lbl" style="margin-bottom:6px">Operation</div>'+(l.model==='AO10' && l.product!=='pleated20'?seg('op',['Cord (O)','Motor (E)'],l.op==='motor'?'Motor (E)':'Cord (O)','Operation'):'<div class="sub"><b>'+opLabel(l)+'</b>. '+(l.model==='BB24'?'Seen with BB24 only.':(/^(AO10|AO20)$/.test(l.model)?'Cord is the only operation seen with '+l.model+'.':'The operation fields for '+l.model+' have not been seen in WoonTotaal yet and are not loaded. Cord settings are used for now.'))+'</div>')+
+    h+='<div><div class="lbl" style="margin-bottom:6px">Operation</div>'+('<div class="sub"><b>'+opLabel(l)+'</b>. '+(l.model==='BB24'?'Seen with BB24 only.':(AE_MODELS.indexOf(l.model)>=0?'The AE models are the motor versions. Choose the motor below.':/^(AO10|AO20)$/.test(l.model)?'Cord is the only operation seen with '+l.model+'.':'The operation fields for '+l.model+' have not been seen in WoonTotaal yet and are not loaded. Cord settings are used for now.'))+'</div>')+
       '<div class="sub" style="margin-top:6px">Model code <b>'+modelCode(l)+'</b></div></div>';
   }
   h+='</div>';
@@ -1242,9 +1245,10 @@ function editorHtml(l){
   h+='<div class="stack" style="gap:12px">'+secH('D','Operation details',!has('gripType')&&!has('side'),v.miss.filter(function(k){return k==='gripType'||k==='side';}).length);
   if (!l.model) h+='<div class="sub">Choose a model first.</div>';
   else if (l.op==='motor'){
-    h+='<div class="frm">'+sel('motor','e-motor','Motorisation',MOTORISATIONS,l.motor,'Select')+'</div>';
+    h+='<div class="frm">'+'<div class="field'+(has('motor')?' bad':'')+'"><label>Motor</label>'+seg('motor',['Motionblinds','Somfy'],l.motor,'Motor brand')+'</div></div>';
     var fl=MOTOR_FIELDS[l.motor];
-    if (!fl) h+='<div class="sub">The extra fields for '+esc(l.motor)+' have not been seen yet and are not loaded.</div>';
+    if (!l.motor) h+='<div class="sub">Choose Motionblinds or Somfy.</div>';
+    else if (!fl || !fl.length) h+='<div class="sub">The extra fields for '+esc(l.motor)+' have not been seen yet and are not loaded.</div>';
     else {
       h+='<div class="frm">'+(fl.indexOf('psu')>=0?sel('psu','e-psu','Power supply',['12V battery LI-ION White'],l.psu,'Select'):'')+
         (fl.indexOf('phone')>=0?'<div class="field"><label>Smartphone control</label>'+seg('phone',['Yes','No'],l.phone,'Smartphone control')+'</div>':'')+
@@ -1280,6 +1284,7 @@ function renderFb(){
   var v=validate(l), p=price(l), h='';
   if (v.err.length) h+='<div class="errbox">'+v.err.map(function(e,ei){ return '<div>▲ '+esc(e.msg)+'</div>'+(e.fixes?'<div class="fixes">'+e.fixes.map(function(fx,fi){ return '<button data-fix="'+ei+':'+fi+'">'+fx.label+'</button>'; }).join('')+'</div>':''); }).join('')+'</div>';
   if (v.miss.length) h+='<div>'+pill('Still needed','warn')+' <span class="sub">'+missingText(v)+'</span></div>';
+  if (l.op==='motor') h+='<div class="note">The price uses the model surcharge for '+esc(l.model)+' from the price data. A price difference between Motionblinds and Somfy is not loaded.</div>';
   var W=prodW(l), H=num(l.h);
   if (!isNaN(W) && !isNaN(H) && l.mtype) h+='<div class="sub">Production size <b>'+dec(W)+' × '+dec(H)+' cm</b>'+(l.mtype==='frame'?' (frame size minus 3 mm)':'')+(p&&!p.pending?'. Priced as '+p.bw+' × '+p.bh+' cm.':'')+'</div>';
   if (p && p.pending) h+='<div class="note">'+esc(p.pending)+'</div>';
@@ -1348,7 +1353,7 @@ function setField(l,k,v){
   else if (k==='profile') l.profile=+v;
   else if (k==='mtype') l.mtype = (v==='Frame size'||v==='frame') ? 'frame' : 'production';
   else if (k==='op') setOp(l, /^Motor/.test(v) ? 'motor' : 'cord');
-  else if (k==='model'){ if (l.op==='motor' && v!=='AO10') setOp(l,'cord'); l.model=v; }
+  else if (k==='model'){ l.model=v; if (AE_MODELS.indexOf(v)>=0){ if (l.op!=='motor') setOp(l,'motor'); } else if (l.op==='motor') setOp(l,'cord'); }
   else if (k==='motor'){ l.motor=v; l.psu=''; l.phone=''; l.remote=''; if (MOTOR_FIELDS[v]){ if (MOTOR_FIELDS[v].indexOf('psu')>=0) l.psu='12V battery LI-ION White'; l.phone='No'; l.remote='15-channel black'; } }
   else l[k]=v;
   normalize(l);
