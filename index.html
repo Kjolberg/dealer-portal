@@ -454,7 +454,7 @@ var PRODUCTS = [
 var WINDOW_TYPES = [ { id:'rect', name:'Rectangular windows', live:true }, { id:'roof', name:'Roof window', live:false }, { id:'special', name:'Special window', live:false } ];
 // Operation per model, as seen in WoonTotaal: A_10 + O = AO10, A_20 + O = AO20, B_24 + B = BB24, A_10 + E (motor) = AE10.
 var MOTORISATIONS = ['12V RTS','MotionBlinds','Rechargeable RTS','24V WT','Eve MotionBlinds'];
-var MOTOR_FIELDS = { '12V RTS':['psu','phone','remote','ext','tsens','ssens','wall'], 'MotionBlinds':['phone','remote'], 'Motionblinds':['phone','remote','bridge'], 'Somfy':['remote'] };
+var MOTOR_FIELDS = { '12V RTS':['psu','phone','remote','ext','tsens','ssens','wall'], 'MotionBlinds':['phone','remote'], 'Motionblinds':['phone','remote','bridge'], 'Somfy':['remote','tahoma'] };
 var MP = [];   // motor prices from the Royal API (motor_prices)
 function mpFind(model,brand,kind,item){ for (var i=0;i<MP.length;i++){ var m=MP[i]; if (m.brand===brand && m.kind===kind && (m.model_code===model||m.model_code==='*') && (item==null||m.item===item)) return m; } return null; }
 function somfyRemotes(model){ return MP.filter(function(m){ return m.brand==='Somfy' && m.kind==='motor_set' && m.model_code===model; }).map(function(m){ return m.item; }); }
@@ -823,6 +823,7 @@ function price(l){
   if (c.error) return { pending:c.error, qty:qty };
   var p = PROFILES[l.profile-1], base = c.base, mod = c.mod, prof = p.extra ? MARKET.profileSurcharge : 0, modLabel = null, acc = [];
   if (l.op==='motor' && l.motor==='Somfy'){ var ms = mpFind(l.model,'Somfy','motor_set',l.remote); if (!ms) return { pending:'The Somfy price for '+l.model+' with this remote is not loaded.', qty:qty }; mod = Number(ms.amount); modLabel = 'Somfy motor set '+l.model+' ('+(/5-/.test(ms.note)?'motor, 5-channel remote Situo 5, charger':'motor, 1-channel remote Situo 1, charger')+')'; }
+  if (l.op==='motor' && l.motor==='Somfy' && l.tahoma==='Yes'){ var mt = mpFind(l.model,'Somfy','accessory','Tahoma Switch'); if (mt) acc.push({ label:'Somfy '+mt.item, amt:Number(mt.amount) }); }
   if (l.op==='motor' && l.motor==='Motionblinds'){ if (l.remote && l.remote!=='None'){ var mr = mpFind(l.model,'Motionblinds','remote',l.remote); if (mr) acc.push({ label:'Motionblinds remote, '+mr.item, amt:Number(mr.amount) }); } if (l.bridge==='Yes'){ var mbr = mpFind(l.model,'Motionblinds','bridge',null); if (mbr) acc.push({ label:'Motionblinds '+mbr.item, amt:Number(mbr.amount) }); } }
   acc.forEach(function(a){ a.net = Math.round(a.amt/(1+MARKET.vat)*(1-TERMS.surcharge)); });
   var accR = acc.reduce(function(t,a){return t+a.amt;},0), accN = acc.reduce(function(t,a){return t+a.net;},0);
@@ -1262,6 +1263,7 @@ function editorHtml(l){
       h+='<div class="frm">'+(fl.indexOf('psu')>=0?sel('psu','e-psu','Power supply',['12V battery LI-ION White'],l.psu,'Select'):'')+
         (fl.indexOf('phone')>=0?'<div class="field"><label>Smartphone control</label>'+seg('phone',['Yes','No'],l.phone,'Smartphone control')+'</div>':'')+
         (fl.indexOf('remote')>=0?sel('remote','e-remote','Remote control',(l.motor==='Somfy'?somfyRemotes(l.model):mbRemotes()),l.remote,'Select',has('remote')):'')+
+        (fl.indexOf('tahoma')>=0?'<div class="field"><label>Tahoma Switch</label>'+seg('tahoma',['Yes','No'],l.tahoma,'Tahoma Switch')+'</div>':'')+
         (fl.indexOf('bridge')>=0?'<div class="field"><label>Wifi bridge</label>'+seg('bridge',['Yes','No'],l.bridge,'Wifi bridge')+'</div>':'')+
         (fl.indexOf('ext')>=0?notLoaded('e-ext','Extended cable'):'')+(fl.indexOf('tsens')>=0?notLoaded('e-ts','Temperature sensor'):'')+(fl.indexOf('ssens')>=0?notLoaded('e-ss','Solar sensor'):'')+(fl.indexOf('wall')>=0?notLoaded('e-wall','Wall switch'):'')+'</div>';
     }
@@ -1365,7 +1367,7 @@ function setField(l,k,v){
   else if (k==='mtype') l.mtype = (v==='Frame size'||v==='frame') ? 'frame' : 'production';
   else if (k==='op') setOp(l, /^Motor/.test(v) ? 'motor' : 'cord');
   else if (k==='model'){ l.model=v; if (l.motor==='Somfy') l.remote=''; if (AE_MODELS.indexOf(v)>=0){ if (l.op!=='motor') setOp(l,'motor'); } else if (l.op==='motor') setOp(l,'cord'); }
-  else if (k==='motor'){ l.motor=v; l.psu=''; l.phone=''; l.remote=''; if (MOTOR_FIELDS[v]){ if (MOTOR_FIELDS[v].indexOf('psu')>=0) l.psu='12V battery LI-ION White'; l.phone='No'; l.remote=(v==='Motionblinds'?'None':''); l.bridge=(v==='Motionblinds'?'No':''); } }
+  else if (k==='motor'){ l.motor=v; l.psu=''; l.phone=''; l.remote=''; if (MOTOR_FIELDS[v]){ if (MOTOR_FIELDS[v].indexOf('psu')>=0) l.psu='12V battery LI-ION White'; l.phone='No'; l.remote=(v==='Motionblinds'?'None':''); l.bridge=(v==='Motionblinds'?'No':''); l.tahoma=(v==='Somfy'?'No':''); } }
   else l[k]=v;
   normalize(l);
 }
